@@ -47,7 +47,7 @@ export const Scripts: ModdedBattleScriptsData = {
 			magearna: ['fleurcannon'], lunala: ['moongeistbeam'], solgaleo: ['sunsteelstrike'],
 			necrozma: ['prismaticlaser'], zeraora: ['plasmafists'], eternatus: ['dynamaxcannon', 'eternabeam'],
 			zacian: ['behemothblade'], zamazenta: ['behemothbash'], koraidon: ['collisioncourse'],
-			miraidon: ['electrodrift'],
+			miraidon: ['electrodrift'], calyrex: ['astralbarrage'],
 		};
 		for (const [speciesId, moveIds] of Object.entries(signatureMoves)) {
 			const learnset = this.data.Learnsets[speciesId]?.learnset as Record<string, string[]> | undefined;

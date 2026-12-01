@@ -1,11 +1,28 @@
 export const Items: import('../../../sim/dex-items').ModdedItemDataTable = {
 	standardite: {
 		name: 'Standardite', spritenum: 130,
+		onTakeItem() { return false; },
 		onSourceModifyDamage(damage, source, target) {
 			if (target.species.bst < 559 && source.species.bst >= 560) return this.chainModify(0.5);
 		},
-		desc: 'Holder with BST below 559 takes half damage from Pokemon with BST 560 or higher, including Mega Pokemon.',
+		onDamage(damage, target, source, effect) {
+			if (!source || source === target || effect.effectType !== 'Move') return;
+			const move = effect as ActiveMove;
+			if ((move.damage || move.damageCallback) && target.species.bst < 559 && source.species.bst >= 560) {
+				return this.chainModify(0.5);
+			}
+		},
+		desc: 'Holder with BST below 559 takes half damage from Pokemon with BST 560 or higher, including Mega Pokemon and Z-Moves. Cannot be removed or transferred.',
 		shortDesc: 'BST below 559: half damage from BST 560+ attackers.',
+	},
+	shinepowder: {
+		name: 'Shine Powder', spritenum: 51,
+		onTakeItem() { return false; },
+		onModifyAccuracy(accuracy: number | true, target, source, move) {
+			if (source && target !== source && move.category !== 'Status' && target.species.bst < 559 && source.species.bst >= 560) return (accuracy === true ? 100 : accuracy) * 0.5;
+		},
+		desc: 'If the holder has BST below 559, damaging moves from Pokemon with BST 560 or higher have half accuracy, including Z-Moves. Cannot be removed or transferred.',
+		shortDesc: 'BST below 559: halves accuracy of damaging moves from BST 560+ foes.',
 	},
 	shellbell: {
 		inherit: true,

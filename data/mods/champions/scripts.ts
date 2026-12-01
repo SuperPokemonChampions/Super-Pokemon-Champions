@@ -8,11 +8,36 @@ export const Scripts: ModdedBattleScriptsData = {
 			move.pp = ppTiers[move.pp] ?? Math.min(move.pp, 20);
 			move.noPPBoosts = true;
 		}
+		for (const [id, accuracy] of Object.entries({darkvoid: 90, grasswhistle: 90, hypnosis: 90, lovelykiss: 90, sleeppowder: 90, sing: 90, spore: 95, yawn: 95})) {
+			const move = this.modData('Moves', id);
+			move.accuracy = accuracy;
+			move.pp = 8;
+			move.noPPBoosts = true;
+			move.isNonstandard = null;
+			if (id !== 'darkvoid' && id !== 'grasswhistle') {
+				move.status = undefined;
+				move.volatileStatus = id === 'yawn' ? 'yawn' : 'drowsy';
+				move.desc = id === 'yawn' ? 'Makes the target drowsy; it falls asleep at the end of the next turn.' : 'Makes the target drowsy; it falls asleep at the end of the turn.';
+				move.shortDesc = id === 'yawn' ? 'Makes target drowsy; sleep next turn.' : 'Makes target drowsy; sleep at end of turn.';
+			}
+		}
+		this.modData('Moves', 'lovelykiss').type = 'Ice';
+		this.modData('Moves', 'sing').target = 'allAdjacent';
+		this.modData('Moves', 'sing').desc = 'Makes all adjacent Pokemon drowsy, including allies; they fall asleep at the end of the turn.';
+		this.modData('Moves', 'acrobatics').basePower = 50;
+		this.modData('Moves', 'powerwhip').basePower = 110;
+		this.modData('Moves', 'icywind').accuracy = 100;
+		this.modData('Moves', 'quickattack').secondary = { chance: 10, volatileStatus: 'flinch' };
+		this.modData('Moves', 'quickattack').desc = 'Usually moves first. Has a 10% chance to make the target flinch.';
+		this.modData('Moves', 'quickattack').shortDesc = 'Usually moves first; 10% chance to flinch.';
+		this.modData('Moves', 'memento').boosts = { atk: -4, spa: -4 };
+		this.modData('Moves', 'memento').desc = 'Lowers the target’s Attack and Special Attack by 4 stages and makes the user faint. Goes before moves of the same priority.';
+		this.modData('Moves', 'memento').shortDesc = 'Lowers target Atk/SpA by 4; user faints. Acts earlier within priority.';
 		for (const moveId of ['earthquake', 'bulldoze', 'magnitude', 'surf', 'sparklingaria', 'discharge', 'paraboliccharge', 'lavaplume', 'searingshot', 'mindblown', 'boomburst', 'explosion', 'selfdestruct', 'sludgewave', 'brutalswing', 'petalblizzard']) {
 			const move = this.modData('Moves', moveId);
 			const text = this.getDescs('Moves', moveId as ID, move);
-			move.desc = (move.desc || text.desc || '') + ' Clears all entry hazards from both sides even if it misses or deals no damage.';
-			move.shortDesc = (move.shortDesc || text.shortDesc || '') + ' Clears all hazards even on miss.';
+			move.desc = (move.desc || text?.desc || '') + ' Clears all entry hazards from both sides even if it misses or deals no damage.';
+			move.shortDesc = (move.shortDesc || text?.shortDesc || '') + ' Clears all hazards even on miss.';
 		}
 		const auraSphereExclusions = new Set([
 			'aerodactyl', 'alakazam', 'mukalola', 'exeggutoralola', 'amoonguss', 'bewear', 'blacephalon',
@@ -122,10 +147,10 @@ export const Scripts: ModdedBattleScriptsData = {
 		// TODO: confirm interaction with Revival Blessing
 		formeChange(speciesId, source, isPermanent, abilitySlot = '0', message) {
 			const rawSpecies = this.battle.dex.species.get(speciesId);
-			if (['charizardmegax', 'beedrillmega'].includes(rawSpecies.id)) {
+			if (['charizardmegax', 'beedrillmega', 'steelixmega'].includes(rawSpecies.id)) {
 				const base = this.battle.dex.species.get(rawSpecies.baseSpecies);
 				const chosen = this.battle.toID(this.set.ability);
-				if (Object.entries(base.abilities).some(([slot, ability]) => slot !== '0' && this.battle.toID(ability) === chosen)) abilitySlot = '1';
+				if (rawSpecies.id === 'steelixmega' ? chosen === 'sheerforce' : Object.entries(base.abilities).some(([slot, ability]) => slot !== '0' && this.battle.toID(ability) === chosen)) abilitySlot = '1';
 			}
 
 			const species = this.setSpecies(rawSpecies, source);

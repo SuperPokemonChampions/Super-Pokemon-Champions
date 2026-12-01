@@ -14,6 +14,7 @@
 import { execSync } from "child_process";
 import { ProcessManager, type Streams } from '../lib';
 import { BattleStream } from "../sim/battle-stream";
+import { RandomPlayerAI } from '../sim/tools/random-player-ai';
 import { RoomGamePlayer, RoomGame } from "./room-game";
 import * as ConfigLoader from './config-loader';
 import type { Tournament } from './tournaments/index';
@@ -471,6 +472,7 @@ export interface RoomBattlePlayerOptions {
 
 export interface RoomBattleOptions {
 	format: string;
+	botTeam?: string;
 	/**
 	 * length should be equal to the format's playerCount, except in two
 	 * special cases:
@@ -499,6 +501,7 @@ export interface RoomBattleOptions {
 }
 
 export class RoomBattle extends RoomGame<RoomBattlePlayer> {
+	botAI: RandomPlayerAI | null = null;
 	override readonly gameid = 'battle' as ID;
 	override readonly room!: GameRoom;
 	override readonly title: string;
@@ -558,6 +561,10 @@ export class RoomBattle extends RoomGame<RoomBattlePlayer> {
 		this.playerCap = format.playerCount;
 
 		this.stream = PM.createStream();
+		if (options.botTeam) {
+			const stream = {write: (choice: string) => this.stream.write(`>p2 ${choice}`)};
+			this.botAI = new RandomPlayerAI(stream as any);
+		}
 
 		let ratedMessage = options.ratedMessage || '';
 		if (this.rated) {
@@ -587,8 +594,10 @@ export class RoomBattle extends RoomGame<RoomBattlePlayer> {
 		}
 		for (let i = 0; i < this.playerCap; i++) {
 			const p = options.players[i];
-			const player = this.addPlayer(p?.user || null, p || null);
+			const isBot = i === 1 && !!options.botTeam;
+			const player = this.addPlayer(isBot ? 'Battle Bot' : p?.user || null, isBot ? {team: options.botTeam} as RoomBattlePlayerOptions : p || null);
 			if (!player) throw new Error(`failed to create player ${i + 1} in ${room.roomid}`);
+			if (isBot) player.active = true;
 		}
 		if (options.inputLog) {
 			let scanIndex = 0;
@@ -785,6 +794,10 @@ export class RoomBattle extends RoomGame<RoomBattlePlayer> {
 		case 'sideupdate': {
 			const slot = lines[1] as SideID;
 			const player = this[slot];
+			if (slot === 'p2' && this.botAI && lines[2].startsWith('|error|[Invalid choice]')) {
+				if (!lines[2].includes("Can't do anything")) void this.stream.write('>p2 default');
+				break;
+			}
 			if (lines[2].startsWith(`|error|[Invalid choice] Can't do anything`)) {
 				// ... should not happen
 			} else if (lines[2].startsWith(`|error|[Invalid choice]`)) {
@@ -795,6 +808,17 @@ export class RoomBattle extends RoomGame<RoomBattlePlayer> {
 			} else if (lines[2].startsWith(`|request|`)) {
 				this.rqid++;
 				const request = JSON.parse(lines[2].slice(9));
+				if (slot === 'p2' && this.botAI) {
+					if (!request.update && !request.wait) {
+						try {
+							this.botAI.receiveRequest(request);
+						} catch (error: any) {
+							Monitor.crashlog(error, 'Single-player bot');
+							void this.stream.write('>p2 default');
+						}
+					}
+					break;
+				}
 				request.rqid = this.rqid;
 				const requestJSON = JSON.stringify(request);
 				this[slot].request = {
@@ -1138,7 +1162,7 @@ export class RoomBattle extends RoomGame<RoomBattlePlayer> {
 		return null;
 	}
 
-	makePlayer(user: User) {
+	makePlayer(user: User | string | null) {
 		const num = (this.players.length + 1) as PlayerIndex;
 		return new RoomBattlePlayer(user, this, num);
 	}
@@ -1205,13 +1229,13 @@ export class RoomBattle extends RoomGame<RoomBattlePlayer> {
 		const delayStart = this.options.delayedStart || !!this.options.inputLog;
 		const users = this.players.map(player => {
 			const user = player.getUser();
-			if (!user && !delayStart) {
+			if (!user && !delayStart && !(this.botAI && player.slot === 'p2')) {
 				throw new Error(`User ${player.id} not found on ${this.roomid} battle creation`);
 			}
 			return user;
 		});
 		if (!delayStart) {
-			Rooms.global.onCreateBattleRoom(users as User[], this.room, { rated: this.rated });
+			Rooms.global.onCreateBattleRoom(users.filter(Boolean) as User[], this.room, { rated: this.rated });
 			this.started = true;
 		} else if (delayStart === 'multi') {
 			this.room.add(`|uhtml|invites|<div class="broadcast broadcast-blue"><strong>This is a 4-player challenge battle</strong><br />The players will need to add more players before the battle can start.</div>`);

@@ -54,7 +54,7 @@ export const Rulesets: import('../sim/dex-formats').FormatDataTable = {
 		},
 		// Ignore accuracy check if targeting an ally
 		onAnyAccuracy(accuracy, target, source, move) {
-			if (source.isAlly(target)) {
+			if (source.isAlly(target) && move.id !== 'sing') {
 				move.ignoreAccuracy = true;
 			};
 		},
@@ -63,7 +63,7 @@ export const Rulesets: import('../sim/dex-formats').FormatDataTable = {
 			if (source.shouldPriority) priority += 0.2;
 			if (move && [
 				'courtchange', 'curse', 'destinybond', 'disable', 'encore', 'glare', 'gravity',
-				'guardswap', 'haze', 'imprison', 'psychup', 'quash',
+				'guardswap', 'haze', 'imprison', 'memento', 'psychup', 'quash',
 			].includes(move.id)) priority += 0.1;
 			return priority;
 		},
@@ -118,10 +118,6 @@ export const Rulesets: import('../sim/dex-formats').FormatDataTable = {
 		name: 'Champions Singles 6v6 Rules',
 		desc: 'Singles 6v6 team limits, transformed Palafin BST, and one-gimmick rules.',
 		ruleset: ['EV Limit = 66'],
-		onResidualOrder: 1,
-		onResidual() {
-			if (this.randomChance(1, 20)) this.field.setWeather('deepfog');
-		},
 		onValidateTeam(team) {
 			if (team.length < 1 || team.length > 6) return ['Singles 6v6 teams must have between 1 and 6 Pokémon.'];
 			let levelTotal = 0;
@@ -134,7 +130,8 @@ export const Rulesets: import('../sim/dex-formats').FormatDataTable = {
 				const level = set.level || 50;
 				if (!Number.isInteger(level) || level < 45 || level > 55) return [`${species.name} must be an integer level between 45 and 55.`];
 				levelTotal += level;
-				bstTotal += Object.values(bstSpecies.baseStats).reduce((sum, stat) => sum + stat, 0);
+				const bst = Object.values(bstSpecies.baseStats).reduce((sum, stat) => sum + stat, 0);
+				bstTotal += ['Slaking', 'Regigigas', 'Archeops'].includes(species.baseSpecies) ? bst / 2 : bst;
 			}
 			if (levelTotal > 300) return [`The team's combined levels cannot exceed 300 (currently ${levelTotal}).`];
 			if (bstTotal > 3050) return [`The team's combined base stat total cannot exceed 3,050 (currently ${bstTotal}).`];
@@ -159,7 +156,7 @@ export const Rulesets: import('../sim/dex-formats').FormatDataTable = {
 			return problems;
 		},
 		onBegin() {
-			this.add('rule', 'Singles 6v6: Levels 45–55; combined levels ≤ 300; team BST ≤ 3,050 (Zero to Hero Palafin and Power Construct Zygarde count as their transformed forms)');
+			this.add('rule', 'Singles 6v6: Levels 45–55; combined levels ≤ 300; team BST ≤ 3,050. Slaking, Regigigas, and Archeops count at half BST.');
 			this.add('rule', 'One battle gimmick: Mega Evolution or Z-Move');
 		},
 	},

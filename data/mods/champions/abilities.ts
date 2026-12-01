@@ -1,4 +1,28 @@
 export const Abilities: import('../../../sim/dex-abilities').ModdedAbilityDataTable = {
+	chlorophyll: {
+		inherit: true,
+		onModifySpe(spe, pokemon) {
+			if (['sunnyday', 'desolateland'].includes(pokemon.effectiveWeather())) return this.chainModify(1.5);
+		},
+		desc: 'Speed is 1.5x in sun.', shortDesc: '1.5x Speed in sun.',
+	},
+	swiftswim: {
+		inherit: true,
+		onModifySpe(spe, pokemon) {
+			if (['raindance', 'primordialsea'].includes(pokemon.effectiveWeather())) return this.chainModify(1.5);
+		},
+		desc: 'Speed is 1.5x in rain.', shortDesc: '1.5x Speed in rain.',
+	},
+	unburden: {
+		inherit: true,
+		condition: {
+			inherit: true,
+			onModifySpe(spe, pokemon) {
+				if (!pokemon.item && !pokemon.ignoringAbility()) return this.chainModify(1.5);
+			},
+		},
+		desc: 'Speed is 1.5x after losing a held item.', shortDesc: '1.5x Speed after losing its item.',
+	},
 	shadowtag: {
 		inherit: true,
 		onStart(source) {

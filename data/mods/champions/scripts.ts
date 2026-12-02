@@ -35,6 +35,12 @@ export const Scripts: ModdedBattleScriptsData = {
 		this.modData('Moves', 'memento').shortDesc = 'Lowers target Atk/SpA by 4; user faints. Acts earlier within priority.';
 		for (const moveId of ['earthquake', 'bulldoze', 'magnitude', 'surf', 'sparklingaria', 'discharge', 'paraboliccharge', 'lavaplume', 'searingshot', 'mindblown', 'boomburst', 'explosion', 'selfdestruct', 'sludgewave', 'brutalswing', 'petalblizzard']) {
 			const move = this.modData('Moves', moveId);
+			// These inherited Rapid Spin handlers also remove Wrap and Leech Seed.
+			// Super Champions clears hazards separately after the move instead.
+			if (['earthquake', 'bulldoze', 'surf', 'discharge', 'explosion', 'selfdestruct', 'sludgewave', 'brutalswing', 'petalblizzard'].includes(moveId)) {
+				move.onAfterHit = undefined;
+				move.onAfterSubDamage = undefined;
+			}
 			const text = this.getDescs('Moves', moveId as ID, move);
 			move.desc = (move.desc || text?.desc || '') + ' Clears all entry hazards from both sides even if it misses or deals no damage.';
 			move.shortDesc = (move.shortDesc || text?.shortDesc || '') + ' Clears all hazards even on miss.';

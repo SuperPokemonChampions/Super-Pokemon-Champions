@@ -3,12 +3,18 @@ export const Items: import('../../../sim/dex-items').ModdedItemDataTable = {
 		name: 'Standardite', spritenum: 130,
 		onTakeItem() { return false; },
 		onSourceModifyDamage(damage, source, target) {
-			if (target.species.bst < 559 && source.species.bst >= 560) return this.chainModify(0.5);
+			if (target.species.bst < 559 && source.species.bst >= 560) {
+				this.add('-activate', target, 'item: Standardite');
+				this.add('-message', `${target.name}'s Standardite reduced the damage!`);
+				return this.chainModify(0.5);
+			}
 		},
 		onDamage(damage, target, source, effect) {
 			if (!source || source === target || effect.effectType !== 'Move') return;
 			const move = effect as ActiveMove;
 			if ((move.damage || move.damageCallback) && target.species.bst < 559 && source.species.bst >= 560) {
+				this.add('-activate', target, 'item: Standardite');
+				this.add('-message', `${target.name}'s Standardite reduced the damage!`);
 				return this.chainModify(0.5);
 			}
 		},

@@ -11,13 +11,15 @@ export const Conditions: import('../../../sim/dex-conditions').ModdedConditionDa
 		onResidualOrder: 0,
 		onResidual(pokemon) {
 			if (this.field.isWeather('raindance')) {
-				pokemon.cureStatus();
+				if (pokemon.cureStatus()) this.add('-message', `${pokemon.name}'s burn was healed by the rain.`);
 				return;
 			}
 			this.damage(pokemon.baseMaxhp / 12);
 		},
 		onDamagingHit(damage, target, source, move) {
-			if (move.type === 'Water') target.cureStatus();
+			if (move.type === 'Water' && target.cureStatus()) {
+				this.add('-message', `${target.name}'s burn was healed by ${move.name}.`);
+			}
 		},
 	},
 	flinch: {

@@ -37,9 +37,9 @@ describe('Champions move and format update', () => {
 		assert(validator.validateTeam(Array.from({length: 7}, pokemon)));
 		assert.equal(validator.ruleTable.timer[0].maxPerTurn, 150);
 	});
-	it('adds Aromatherapy to Grass types and Poison Sting when both required moves are learnable', () => {
+	it('adds Aromatherapy to Grass types and Poison Sting when either qualifying move is learnable', () => {
 		const validator = new TeamValidator('superchampionssingles6v6');
-		for (const [name, move] of [['Treecko', 'aromatherapy'], ['Gengar', 'poisonsting']]) {
+		for (const [name, move] of [['Treecko', 'aromatherapy'], ['Gengar', 'poisonsting'], ['Oddish', 'poisonsting'], ['Venusaur', 'poisonsting']]) {
 			const species = dex.species.get(name);
 			assert.deepEqual(validator.validateMoves(species, [move], validator.allSources(species), {level: 50}), [], name);
 		}
@@ -47,6 +47,14 @@ describe('Champions move and format update', () => {
 		for (const id of ['infestation', 'poisonjab']) {
 			assert.equal(validator.checkCanLearn(dex.moves.get(id), gengar, validator.allSources(gengar), {level:50}), null);
 		}
+		for (const [name, known, unknown] of [['Oddish', 'infestation', 'poisonjab'], ['Venusaur', 'poisonjab', 'infestation']]) {
+			const species = dex.species.get(name);
+			assert.equal(validator.checkCanLearn(dex.moves.get(known), species, validator.allSources(species), {level:50}), null);
+			assert(validator.checkCanLearn(dex.moves.get(unknown), species, validator.allSources(species), {level:50}));
+		}
+		const magikarp = dex.species.get('Magikarp');
+		assert(validator.validateMoves(magikarp, ['poisonsting'], validator.allSources(magikarp), {level:50}).length);
+		assert.equal(dex.species.get('pikachu').baseStats.spe, 100);
 	});
 	it('applies 10% recoil against Protect to ordinary recoil attacks', () => {
 		make({moves: ['protect']}, {moves: ['bravebird']});

@@ -88,7 +88,7 @@ export const Rulesets: import('../sim/dex-formats').FormatDataTable = {
 			if (move.id === 'poisonsting') {
 				const infestation = this.checkCanLearn(this.dex.moves.get('infestation'), species, this.allSources(species), set);
 				const poisonJab = this.checkCanLearn(this.dex.moves.get('poisonjab'), species, this.allSources(species), set);
-				if (!infestation && !poisonJab) return null;
+				if (!infestation || !poisonJab) return null;
 			}
 			if (move.id === 'aurasphere') {
 				if (AURA_SPHERE_EXCEPTIONS.has(species.id)) {

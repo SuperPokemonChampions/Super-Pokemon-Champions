@@ -1,4 +1,16 @@
 export const Abilities: import('../../../sim/dex-abilities').ModdedAbilityDataTable = {
+	noguard: {
+		inherit: true,
+		onAnyInvulnerability(target, source, move) {
+			if (move && move.id !== 'seismictoss' && (source === this.effectState.target || target === this.effectState.target)) return 0;
+		},
+		onAnyAccuracy(accuracy, target, source, move) {
+			if (move && move.id !== 'seismictoss' && (source === this.effectState.target || target === this.effectState.target)) return true;
+			return accuracy;
+		},
+		desc: 'Moves used by or against this Pokémon cannot miss, except Seismic Toss.',
+		shortDesc: 'Moves used by or against this Pokémon cannot miss, except Seismic Toss.',
+	},
 	chlorophyll: {
 		inherit: true,
 		onModifySpe(spe, pokemon) {

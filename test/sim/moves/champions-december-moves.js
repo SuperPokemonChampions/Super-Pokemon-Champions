@@ -63,6 +63,26 @@ describe('Champions move and format update', () => {
 		battle.makeChoices('move 1', 'move 1');
 		assert.equal(hp - source.hp, Math.floor(source.maxhp / 10));
 	});
+	for (const noGuardSide of ['attacker', 'defender']) {
+		it('Seismic Toss can miss when No Guard is on the ' + noGuardSide, () => {
+			make({ability: noGuardSide === 'attacker' ? 'No Guard' : 'Synchronize', moves: ['seismictoss']},
+				{ability: noGuardSide === 'defender' ? 'No Guard' : 'Synchronize', moves: ['splash']});
+			const target = battle.p2.active[0];
+			const hp = target.hp;
+			battle.randomChance = (numerator, denominator) => numerator >= denominator;
+			battle.makeChoices('move 1', 'move 1');
+			assert.equal(target.hp, hp);
+			assert(battle.log.some(line => line.includes('|-miss|p1a: Mew')));
+		});
+	}
+	it('No Guard still makes other inaccurate moves hit', () => {
+		make({ability:'No Guard', moves:['fireblast']}, {moves:['splash']});
+		const target = battle.p2.active[0];
+		const hp = target.hp;
+		battle.randomChance = (numerator, denominator) => numerator >= denominator;
+		battle.makeChoices('move 1', 'move 1');
+		assert(target.hp < hp);
+	});
 	it('Detect dodges contact moves even through Unseen Fist and passes always-hit moves', () => {
 		make({moves: ['detect']}, {species:'Urshifu', ability:'Unseen Fist', moves: ['wickedblow']});
 		const target = battle.p1.active[0];

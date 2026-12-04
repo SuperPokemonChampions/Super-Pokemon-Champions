@@ -71,8 +71,8 @@ export const Moves: import('../../../sim/dex-moves').ModdedMoveDataTable = {
 			const move = this.activeMove;
 			return move?.multihitType === 'parentalbond' && move.hit > 1 ? Math.max(1, Math.floor(damage / 4)) : damage;
 		},
-		desc: '60% accurate; 8 PP. Deals damage equal to twice the user level.',
-		shortDesc: '60% accurate; deals twice the user level.',
+		desc: '60% accurate; 8 PP. Deals damage equal to twice the user level. No Guard does not affect this move.',
+		shortDesc: 'Deals twice the user level. Not affected by No Guard.',
 	},
 	dragonrage: {
 		inherit: true, accuracy: 95, pp: 8, noPPBoosts: true, damage: undefined,

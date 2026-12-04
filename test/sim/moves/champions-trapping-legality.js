@@ -26,7 +26,7 @@ describe('Champions trapping and legality regressions', () => {
 		const dex = Dex.mod('champions');
 		return new TeamValidator('superchampionssingles6v6').validateTeam([{
 			species, ability: dex.species.get(species).abilities[0], moves, level: 50, ...extra,
-		}]);
+		}, ...Array.from({length: 5}, () => ({species: 'Magikarp', ability: 'Swift Swim', moves: ['splash'], level: 50}))]);
 	}
 	it('releases Shadow Tag after two turns and does not reapply on later turns', () => {
 		make();
@@ -142,6 +142,7 @@ describe('Champions trapping and legality regressions', () => {
 			assert(validate('Gliscor', ['taunt'], extra), JSON.stringify(extra));
 		}
 		const team = Teams.import('Gliscor\nAbility: Poison Heal\nLevel: 50\nEVs: 32 HP / 32 Atk / 2 Spe\nJolly Nature\n- Taunt');
+		team.push(...Array.from({length: 5}, () => ({species: 'Magikarp', ability: 'Swift Swim', moves: ['splash'], level: 50})));
 		assert.equal(new TeamValidator('superchampionssingles6v6').validateTeam(Teams.unpack(Teams.pack(team))), null);
 	});
 	it('Stealth Rock KOs a low-HP Charizard and damages the next replacement', () => {

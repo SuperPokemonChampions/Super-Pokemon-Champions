@@ -133,7 +133,20 @@ export const Moves: import('../../../sim/dex-moves').ModdedMoveDataTable = {
 		desc: "75 base power. Sets one layer of Spikes on the opposing side after a hit.",
 		shortDesc: "75 base power; sets Spikes after a hit.",
 	},
-	curse: { inherit: true, desc: "Goes before moves of the same priority.", shortDesc: "Goes before moves of the same priority." },
+	curse: {
+		inherit: true,
+		onTryHit(target, source, move) {
+			if (!source.hasType('Ghost')) {
+				delete move.volatileStatus;
+				delete move.onHit;
+				move.self = { boosts: { spe: -1, atk: 2, def: 1 } };
+			} else if (move.volatileStatus && target.volatiles['curse']) {
+				return false;
+			}
+		},
+		desc: 'For non-Ghost users, raises Attack by 2, Defense by 1, and lowers Speed by 1. Ghost users lose half their maximum HP to curse the target. Goes before moves of the same priority.',
+		shortDesc: 'Non-Ghost: +2 Atk, +1 Def, -1 Spe. Ghost: curses. Acts earlier.',
+	},
 	darkpulse: {
 		inherit: true, secondary: { chance: 10, volatileStatus: 'flinch' },
 		desc: "Has a 10% chance to make the target flinch.",
@@ -141,22 +154,21 @@ export const Moves: import('../../../sim/dex-moves').ModdedMoveDataTable = {
 	},
 	detect: {
 		inherit: true,
-		desc: "In Singles, blocks contact moves. If it blocks one, the user's next move of the same or higher priority goes first. " +
-			"Moves that can miss are dodged instead of blocked. It blocks Protect-piercing contact moves such as Unseen Fist, " +
-			"but not moves that bypass Protect without contact, such as Aura Sphere.",
-		shortDesc: "In Singles, blocks contact and grants priority next turn; always-hit moves bypass it.",
+		desc: "Dodges moves that can miss, including Protect-piercing moves. Always-hit moves can strike. In singles, dodging a contact move lets the user's move act first within its priority next turn.",
+		shortDesc: "Dodges moves that can miss; in singles, dodging contact grants earlier action next turn.",
 		condition: {
 			inherit: true,
 			onTryHit(target, source, move) {
 				if (move.accuracy === true || move.alwaysHit) return;
+				if (this.format.gameType === 'singles' && move.flags['contact']) {
+					target.shouldPriority = true;
+					target.addVolatile('championsguardpriority');
+				}
 				if (move.smartTarget) move.smartTarget = false;
 				else this.add('-activate', target, 'move: Protect');
 				const lockedmove = source.getVolatile('lockedmove');
 				if (lockedmove && source.volatiles['lockedmove'].duration === 2) delete source.volatiles['lockedmove'];
 				return this.NOT_FAIL;
-			},
-			onHit(target, source, move) {
-				if (this.format.gameType === 'singles' && this.checkMoveMakesContact(move, source, target)) target.shouldPriority = true;
 			},
 		},
 	},
@@ -994,7 +1006,12 @@ export const Moves: import('../../../sim/dex-moves').ModdedMoveDataTable = {
 	},
 	howl: {
 		inherit: true,
+		priority: 0,
 		flags: { snatch: 1, sound: 1, bypasssub: 1, metronome: 1 },
+		boosts: {atk: 2},
+		onHit(target) { target.addVolatile('howlcrit'); },
+		desc: 'Raises Attack by 2 stages and critical-hit rate by 1 stage. Goes before moves of the same priority.',
+		shortDesc: '+2 Attack and +1 critical-hit rate; acts earlier.',
 	},
 	hydrosteam: {
 		inherit: true,
@@ -1269,6 +1286,23 @@ export const Moves: import('../../../sim/dex-moves').ModdedMoveDataTable = {
 	protect: {
 		inherit: true,
 		pp: 5, noPPBoosts: true,
+		condition: {
+			inherit: true,
+			onTryHit(target, source, move) {
+				if (this.checkMoveBypassesProtect(move, source, target)) return;
+				if (this.format.gameType === 'singles' && move.flags['contact']) {
+					target.shouldPriority = true;
+					target.addVolatile('championsguardpriority');
+				}
+				if (move.smartTarget) move.smartTarget = false;
+				else this.add('-activate', target, 'move: Protect');
+				const locked = source.getVolatile('lockedmove');
+				if (locked && source.volatiles['lockedmove'].duration === 2) delete source.volatiles['lockedmove'];
+				return this.NOT_FAIL;
+			},
+		},
+		desc: 'Protects the user this turn. In singles, blocking a contact move makes the user act first among moves of the same priority next turn.',
+		shortDesc: 'Protects. In singles, blocked contact grants earlier action next turn.',
 	},
 	psybeam: {
 		inherit: true,

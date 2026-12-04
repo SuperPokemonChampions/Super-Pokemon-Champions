@@ -1,4 +1,41 @@
 export const Conditions: import('../../../sim/dex-conditions').ModdedConditionDataTable = {
+	championsguardpriority: {
+		name: 'championsguardpriority', duration: 2, noCopy: true,
+		onEnd(pokemon) { pokemon.shouldPriority = undefined; },
+	},
+	howlcrit: {
+		name: 'howlcrit', noCopy: true,
+		onStart(pokemon) {
+			this.effectState.stages = 1;
+			this.add('-message', `${pokemon.name}'s critical-hit rate rose by 1 stage!`);
+		},
+		onRestart(pokemon) {
+			if (this.effectState.stages >= 4) return false;
+			this.effectState.stages++;
+			this.add('-message', `${pokemon.name}'s critical-hit rate rose by 1 stage!`);
+		},
+		onModifyCritRatio(critRatio) { return critRatio + this.effectState.stages; },
+	},
+	trapped: {
+		inherit: true,
+		onStart(target) {
+			this.add('-activate', target, 'trapped');
+			if (['block', 'meanlook'].includes(this.effectState.sourceEffect?.id)) this.effectState.duration = 5;
+		},
+		onEnd(target) { this.add('-end', target, 'trapped'); },
+	},
+	partiallytrapped: {
+		inherit: true,
+		durationCallback(target, source, effect) {
+			if (effect && ['bind', 'infestation', 'sandtomb', 'whirlpool', 'wrap'].includes(effect.id)) return this.random(3, 5);
+			if (source?.hasItem('gripclaw')) return 8;
+			return this.random(5, 7);
+		},
+		onStart(pokemon, source) {
+			this.add('-activate', pokemon, 'move: ' + this.effectState.sourceEffect, `[of] ${source}`);
+			this.effectState.boundDivisor = this.effectState.sourceEffect.id === 'infestation' ? 12 : source.hasItem('bindingband') ? 6 : 8;
+		},
+	},
 	deepfog: {
 		name: 'Deep Fog',
 		effectType: 'Weather',
@@ -17,7 +54,7 @@ export const Conditions: import('../../../sim/dex-conditions').ModdedConditionDa
 			this.damage(pokemon.baseMaxhp / 12);
 		},
 		onDamagingHit(damage, target, source, move) {
-			if (move.type === 'Water' && target.cureStatus()) {
+			if (move.type === 'Water' && move.id !== 'scald' && target.cureStatus()) {
 				this.add('-message', `${target.name}'s burn was healed by ${move.name}.`);
 			}
 		},

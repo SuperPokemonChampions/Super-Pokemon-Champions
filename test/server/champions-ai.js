@@ -33,7 +33,8 @@ describe('Champions single-player battle', function () {
 	});
 	it('validates selected bot teams and generates a legal random team', async () => {
 		user = makeUser();
-		const team = Teams.pack(Teams.import('Mew\nAbility: Synchronize\nLevel: 50\nEVs: 32 Atk / 32 Spe / 2 HP\n- Quick Attack'));
+		const packedSets = ['Mew\nAbility: Synchronize\nLevel: 50\nEVs: 32 Atk / 32 Spe / 2 HP\n- Quick Attack', ...Array(5).fill('Magikarp\nAbility: Swift Swim\nLevel: 50\n- Splash')];
+		const team = Teams.pack(Teams.import(packedSets.join('\n\n')));
 		user.battleSettings.team = team;
 		const command = require('../../dist/server/chat-plugins/champions-ai').commands.aibattle;
 		const original = Rooms.createBattle;

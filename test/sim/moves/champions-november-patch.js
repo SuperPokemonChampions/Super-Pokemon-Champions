@@ -6,7 +6,7 @@ describe('Champions November patch', () => {
     const dex = Dex.mod('champions');
     function check(name, fn) { it(name, fn); }
     function make(a = {}, b = {}) { const battle = common.mod('champions').createBattle({ formatid: 'superchampionssingles6v6' }, [[{ species: 'Mew', ability: 'Synchronize', moves: ['splash'], ...a }, { species: 'Chansey', ability: 'Natural Cure', moves: ['splash'] }], [{ species: 'Mew', ability: 'Synchronize', moves: ['splash'], ...b }, { species: 'Chansey', ability: 'Natural Cure', moves: ['splash'] }]]); battle.makeChoices('team 12', 'team 12'); return battle; }
-    check('requested power, accuracy and exact PP', () => { for (const [id, bp, acc, pp] of [['airslash', 90, 90, 12], ['bind', 35, 100, 8], ['bloodmoon', 120, 100], ['boomburst', 120, 100], ['dragonrage', 0, 95, 8], ['lastresort', 120, 90, 8], ['metalclaw', 90, 95, 16], ['overheat', 110, 90], ['return', 92, 100, 8], ['seismictoss', 0, 60, 8], ['steelwing', 70, 95]]) {
+    check('requested power, accuracy and exact PP', () => { for (const [id, bp, acc, pp] of [['airslash', 90, 90, 12], ['bind', 35, 100, 12], ['bloodmoon', 120, 100], ['boomburst', 120, 100], ['dragonrage', 0, 95, 8], ['lastresort', 120, 90, 8], ['metalclaw', 90, 95, 16], ['overheat', 110, 90], ['return', 92, 100, 16], ['seismictoss', 0, 60, 8], ['steelwing', 70, 95]]) {
         const m = dex.moves.get(id);
         assert.equal(m.basePower, bp, id);
         assert.equal(m.accuracy, acc, id);
@@ -36,7 +36,7 @@ describe('Champions November patch', () => {
     check('universal learnsets and conditional grants', () => { for (const id of ['charizard', 'pikachu', 'unown', 'ditto'])
         for (const move of ['hiddenpower', 'quickattack', 'refresh', 'return', 'toxic'])
             assert(dex.species.getLearnsetData(id).learnset[move], id + move); assert(dex.species.getLearnsetData('charizard').learnset.dragonrage); assert(dex.species.getLearnsetData('charizard').learnset.seismictoss); assert(dex.species.getLearnsetData('ursalunabloodmoon').learnset.bloodmoon); });
-    check('Hidden Power Fairy validates independently of IVs', () => { const team = [{ species: 'Pikachu', ability: 'Static', level: 50, moves: ['hiddenpower'], hpType: 'Fairy', ivs: { hp: 31, atk: 31, def: 31, spa: 31, spd: 31, spe: 31 } }]; const problems = new TeamValidator('superchampionssingles6v6').validateTeam(team); assert(!problems, JSON.stringify(problems)); });
+    check('Hidden Power Fairy validates independently of IVs', () => { const team = [{ species: 'Pikachu', ability: 'Static', level: 50, moves: ['hiddenpower'], hpType: 'Fairy', ivs: { hp: 31, atk: 31, def: 31, spa: 31, spd: 31, spe: 31 } }, ...Array.from({length: 5}, () => ({species: 'Magikarp', ability: 'Swift Swim', moves: ['splash'], level: 50}))]; const problems = new TeamValidator('superchampionssingles6v6').validateTeam(team); assert(!problems, JSON.stringify(problems)); });
     check('Mega optional Levitate follows base ability', () => { for (const [species, ability, item] of [['Charizard', 'Solar Power', 'Charizardite X'], ['Beedrill', 'Sniper', 'Beedrillite']]) {
         const b = make({ species, ability, item });
         b.makeChoices('move 1 mega', 'move 1');

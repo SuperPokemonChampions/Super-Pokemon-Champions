@@ -8,6 +8,92 @@ export const Scripts: ModdedBattleScriptsData = {
 			move.pp = ppTiers[move.pp] ?? Math.min(move.pp, 20);
 			move.noPPBoosts = true;
 		}
+		for (const id of ['aromatherapy', 'healbell', 'healorder', 'milkdrink', 'moonlight', 'morningsun', 'recover', 'rest', 'roost', 'shoreup', 'slackoff', 'softboiled', 'strengthsap', 'synthesis', 'wish']) {
+			const move = this.modData('Moves', id);
+			move.pp = 5;
+			move.noPPBoosts = true;
+		}
+		this.modData('Moves', 'aromatherapy').isNonstandard = null;
+		for (const [id, pp] of Object.entries({aurasphere:12, bind:12, clearsmog:16, disarmingvoice:20, falsesurrender:16, feintattack:12, highhorsepower:16, magicalleaf:12, magnetbomb:12, return:16, sandtomb:12, shadowpunch:12, shockwave:12, vitalthrow:12, whirlpool:12, wrap:16})) {
+			const move = this.modData('Moves', id);
+			move.pp = pp;
+			move.noPPBoosts = true;
+		}
+		for (const id of ['aurasphere', 'falsesurrender', 'feintattack', 'magicalleaf', 'magnetbomb', 'shadowpunch', 'shockwave']) this.modData('Moves', id).basePower = 80;
+		this.modData('Moves', 'disarmingvoice').basePower = 60;
+		this.modData('Moves', 'fakeout').basePower = 80;
+		this.modData('Moves', 'vitalthrow').basePower = 90;
+		for (const id of ['electroweb', 'sandtomb', 'whirlpool', 'wrap']) this.modData('Moves', id).accuracy = 100;
+		this.modData('Moves', 'irontail').accuracy = 90;
+		const bubble = this.modData('Moves', 'bubble');
+		bubble.basePower = 20;
+		bubble.secondary = undefined;
+		bubble.secondaries = [{chance: 100, boosts: {spe: -1}}, {chance: 20, volatileStatus: 'flinch'}];
+		bubble.desc = 'Lowers the target’s Speed by 1 stage and has a 20% chance to flinch. Goes before moves of the same priority.';
+		bubble.shortDesc = 'Lowers Speed by 1; 20% flinch; acts earlier.';
+		this.modData('Moves', 'bubblebeam').secondary = {chance: 30, boosts: {spe: -2}};
+		this.modData('Moves', 'bubblebeam').desc = 'Has a 30% chance to lower the target’s Speed by 2 stages.';
+		this.modData('Moves', 'bubblebeam').shortDesc = '30% chance to lower Speed by 2.';
+		this.modData('Moves', 'defensecurl').boosts = {def: 2};
+		this.modData('Moves', 'defensecurl').desc = 'Raises Defense by 2 stages. Goes before moves of the same priority.';
+		this.modData('Moves', 'defensecurl').shortDesc = '+2 Defense; acts earlier within priority.';
+		this.modData('Moves', 'ember').secondary = {chance: 50, status: 'brn'};
+		this.modData('Moves', 'ember').desc = 'Has a 50% chance to burn. Goes before moves of the same priority.';
+		this.modData('Moves', 'ember').shortDesc = '50% burn; acts earlier within priority.';
+		this.modData('Moves', 'thundershock').secondary = {chance: 50, status: 'par'};
+		this.modData('Moves', 'thundershock').desc = 'Has a 50% chance to paralyze. Goes before moves of the same priority.';
+		this.modData('Moves', 'thundershock').shortDesc = '50% paralysis; acts earlier within priority.';
+		this.modData('Moves', 'watergun').basePower = 40;
+		this.modData('Moves', 'watergun').secondary = {chance: 20, volatileStatus: 'flinch'};
+		this.modData('Moves', 'watergun').desc = 'Has a 20% chance to flinch. Goes before moves of the same priority.';
+		this.modData('Moves', 'watergun').shortDesc = '20% flinch; acts earlier within priority.';
+		const nightDaze = this.modData('Moves', 'nightdaze');
+		nightDaze.basePower = 95;
+		nightDaze.pp = 8;
+		nightDaze.secondary = {chance: 60, boosts: {accuracy: -2}};
+		nightDaze.desc = 'Has a 60% chance to lower the target’s accuracy by 2 stages.';
+		nightDaze.shortDesc = '60% chance to lower accuracy by 2.';
+		const poisonSting = this.modData('Moves', 'poisonsting');
+		poisonSting.basePower = 20;
+		poisonSting.secondary = {chance: 50, status: 'tox'};
+		poisonSting.desc = 'Has a 50% chance to badly poison the target.';
+		poisonSting.shortDesc = '50% chance to badly poison.';
+		this.modData('Moves', 'shadowpunch').flags = {...this.data.Moves.shadowpunch.flags, contact: undefined};
+		this.modData('Moves', 'imprison').priority = 1;
+		this.modData('Moves', 'imprison').desc = 'Prevents foes from using moves the user knows. Has +1 priority.';
+		this.modData('Moves', 'imprison').shortDesc = 'Prevents foes from using the user’s moves; +1 priority.';
+		this.modData('Moves', 'return').desc = 'Has 92 base power; happiness does not affect power.';
+		this.modData('Moves', 'return').shortDesc = '92 power; ignores happiness.';
+		for (const id of ['bind', 'sandtomb', 'whirlpool', 'wrap']) {
+			const move = this.modData('Moves', id);
+			move.desc = 'Traps and damages the target for 2–3 turns.';
+			move.shortDesc = 'Traps and damages the target for 2–3 turns.';
+		}
+		this.modData('Moves', 'infestation').desc = 'Traps the target for 2–3 turns, dealing 1/12 of its maximum HP each turn.';
+		this.modData('Moves', 'infestation').shortDesc = 'Traps for 2–3 turns; deals 1/12 max HP per turn.';
+		for (const id of ['block', 'meanlook']) {
+			const move = this.modData('Moves', id);
+			move.desc = 'Prevents the target from switching for 4 turns while the user remains active.';
+			move.shortDesc = 'Prevents switching for 4 turns.';
+		}
+		this.modData('Moves', 'scald').desc = 'Has a 30% chance to burn. Does not cure an existing burn.';
+		this.modData('Moves', 'scald').shortDesc = '30% burn; does not cure burn.';
+		for (const id of ['protect', 'spikyshield', 'banefulbunker', 'kingsshield', 'obstruct', 'silktrap', 'burningbulwark', 'wideguard', 'quickguard', 'matblock']) {
+			const move = this.modData('Moves', id);
+			if (!move.condition?.onTryHit) continue;
+			const original = move.condition.onTryHit;
+			move.condition = {
+				...move.condition,
+				onTryHit(this: Battle, target: Pokemon, source: Pokemon, incomingMove: ActiveMove) {
+					const result = original.call(this, target, source, incomingMove);
+					if (result === this.NOT_FAIL && incomingMove.recoil && !(incomingMove as any).championsBlockedRecoil) {
+						(incomingMove as any).championsBlockedRecoil = true;
+						this.damage(source.baseMaxhp / 10, source, source, 'recoil');
+					}
+					return result;
+				},
+			};
+		}
 		for (const [id, accuracy] of Object.entries({darkvoid: 90, grasswhistle: 90, hypnosis: 90, lovelykiss: 90, sleeppowder: 90, sing: 90, spore: 95, yawn: 95})) {
 			const move = this.modData('Moves', id);
 			move.accuracy = accuracy;

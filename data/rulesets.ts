@@ -63,7 +63,8 @@ export const Rulesets: import('../sim/dex-formats').FormatDataTable = {
 			if (source.shouldPriority) priority += 0.2;
 			if (move && [
 				'courtchange', 'curse', 'destinybond', 'disable', 'encore', 'glare', 'gravity',
-				'guardswap', 'haze', 'imprison', 'memento', 'psychup', 'quash',
+				'guardswap', 'haze', 'memento', 'psychup', 'quash', 'bubble', 'defensecurl', 'ember',
+				'howl', 'thundershock', 'watergun',
 			].includes(move.id)) priority += 0.1;
 			return priority;
 		},
@@ -83,6 +84,12 @@ export const Rulesets: import('../sim/dex-formats').FormatDataTable = {
 			}
 		},
 		checkCanLearn(move, species, setSources, set) {
+			if (move.id === 'aromatherapy' && species.types.includes('Grass')) return null;
+			if (move.id === 'poisonsting') {
+				const infestation = this.checkCanLearn(this.dex.moves.get('infestation'), species, this.allSources(species), set);
+				const poisonJab = this.checkCanLearn(this.dex.moves.get('poisonjab'), species, this.allSources(species), set);
+				if (!infestation && !poisonJab) return null;
+			}
 			if (move.id === 'aurasphere') {
 				if (AURA_SPHERE_EXCEPTIONS.has(species.id)) {
 					return ` can't learn Aura Sphere under Super Champions rules.`;
@@ -119,7 +126,7 @@ export const Rulesets: import('../sim/dex-formats').FormatDataTable = {
 		desc: 'Singles 6v6 team limits, transformed Palafin BST, and one-gimmick rules.',
 		ruleset: ['EV Limit = 66'],
 		onValidateTeam(team) {
-			if (team.length < 1 || team.length > 6) return ['Singles 6v6 teams must have between 1 and 6 Pokémon.'];
+			if (team.length !== 6) return ['Singles 6v6 teams must have exactly 6 Pokémon.'];
 			let levelTotal = 0;
 			let bstTotal = 0;
 			for (const set of team) {

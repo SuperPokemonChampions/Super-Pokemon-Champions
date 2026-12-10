@@ -24,18 +24,18 @@ describe('Champions move and format update', () => {
 			assert.equal(dex.moves.get(id).pp, pp, id);
 			assert(dex.moves.get(id).noPPBoosts, id);
 		}
-		for (const [id, bp] of Object.entries({aurasphere:80, bind:35, bubble:20, disarmingvoice:60, fakeout:80, falsesurrender:80, feintattack:80, magicalleaf:80, magnetbomb:80, nightdaze:95, poisonsting:20, scald:70, shadowpunch:80, shockwave:80, vitalthrow:90, watergun:40})) assert.equal(dex.moves.get(id).basePower, bp, id);
+		for (const [id, bp] of Object.entries({aurasphere:80, bind:35, bubble:20, disarmingvoice:60, fakeout:60, falsesurrender:80, feintattack:80, magicalleaf:80, magnetbomb:80, nightdaze:95, poisonsting:20, scald:70, shadowpunch:80, shockwave:80, vitalthrow:90, watergun:40})) assert.equal(dex.moves.get(id).basePower, bp, id);
 		for (const [id, accuracy] of Object.entries({bind:100, electroweb:100, irontail:90, sandtomb:100, whirlpool:100, wrap:100})) assert.equal(dex.moves.get(id).accuracy, accuracy, id);
 		assert.equal(dex.moves.get('imprison').priority, 1);
 		assert(!dex.moves.get('shadowpunch').flags.contact);
 	});
-	it('requires six Pokémon and caps a turn at 150 seconds', () => {
+	it('requires six Pokémon and caps a turn at 60 seconds', () => {
 		const validator = new TeamValidator('superchampionssingles6v6');
 		const pokemon = () => ({species: 'Magikarp', ability: 'Swift Swim', moves: ['splash'], level: 50});
 		assert(validator.validateTeam(Array.from({length: 5}, pokemon)));
 		assert.equal(validator.validateTeam(Array.from({length: 6}, pokemon)), null);
 		assert(validator.validateTeam(Array.from({length: 7}, pokemon)));
-		assert.equal(validator.ruleTable.timer[0].maxPerTurn, 150);
+		assert.equal(validator.ruleTable.timer[0].maxPerTurn, 60);
 	});
 	it('adds Aromatherapy to Grass types and Poison Sting when either qualifying move is learnable', () => {
 		const validator = new TeamValidator('superchampionssingles6v6');
@@ -106,6 +106,14 @@ describe('Champions move and format update', () => {
 		const moves = battle.log.slice(start).filter(line => line.startsWith('|move|'));
 		assert(moves[0].includes('p1a: Chansey'), moves.join('\n'));
 		assert(!battle.p1.active[0].shouldPriority);
+	});
+	it('Protect timing does not outrank a genuinely higher priority attack', () => {
+		make({species:'Chansey', moves:['protect','tackle']}, {species:'Mew', moves:['tackle','quickattack']});
+		battle.makeChoices('move 1', 'move 1');
+		const start = battle.log.length;
+		battle.makeChoices('move 2', 'move 2');
+		const moves = battle.log.slice(start).filter(line => line.startsWith('|move|'));
+		assert(moves[0].includes('p2a: Mew'), moves.join('\n'));
 	});
 	it('ends the Protect timing bonus if the user cannot act on the next turn', () => {
 		make({moves:['protect','splash']}, {moves:['tackle','splash']});

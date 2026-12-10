@@ -11,12 +11,33 @@ describe('Champions single-player battle', function () {
 		if (room) room.destroy();
 		if (user) { user.disconnectAll(); user.destroy(); }
 	});
+	it('chooses super-effective moves, can use Mega Evolution, Z-Moves and Dodge, and switches for coverage', () => {
+		const {ChampionsBot} = require('../../dist/server/champions-bot');
+		let choice;
+		const bot = new ChampionsBot({write(value) { choice = value; }}, 'superchampionssingles6v6');
+		bot.prng.random = max => max === undefined ? 0.1 : 0;
+		bot.receiveLine('|switch|p1a: Foe|Bulbasaur, L50|100/100');
+		const pokemon = [{active:true, condition:'40/100', moves:['tackle','flamethrower']}, {active:false, condition:'100/100', moves:['flamethrower']}];
+		const active = {moves:[{id:'tackle',move:'Tackle'}, {id:'flamethrower',move:'Flamethrower'}], canMegaEvo:true, canDodge:2};
+		bot.receiveRequest({active:[active], side:{pokemon}});
+		assert.equal(choice, 'move 2 mega dodge');
+		active.canMegaEvo = false; active.canZMove = [null, {move:'Inferno Overdrive'}];
+		bot.receiveRequest({active:[active], side:{pokemon}});
+		assert.equal(choice, 'move 2 zmove dodge');
+		active.canZMove = null; active.moves = [{id:'watergun',move:'Water Gun'}];
+		bot.receiveRequest({active:[active], side:{pokemon}});
+		assert.equal(choice, 'switch 2');
+	});
 	it('starts a room and the bot responds through team preview and a turn', async () => {
 		user = makeUser();
 		const team = Teams.pack(Teams.import('Mew\nAbility: Synchronize\nLevel: 50\nEVs: 32 Atk / 32 Spe / 2 HP\n- Quick Attack'));
 		room = Rooms.createBattle({format: 'superchampionssingles6v6', players: [{user, team}], botTeam: team, isBestOfSubBattle: true});
 		assert(room?.battle);
 		const battle = room.battle;
+		assert.equal(battle.timer.settings.starting, 120);
+		assert.equal(battle.timer.settings.maxPerTurn, 60);
+		assert.equal(battle.timer.settings.maxFirstTurn, 90);
+		assert.equal(battle.timer.settings.addPerTurn, 15);
 		assert.equal(battle.p2.name, 'Battle Bot');
 		const until = async predicate => {
 			for (let i = 0; i < 150; i++) {
@@ -45,6 +66,15 @@ describe('Champions single-player battle', function () {
 			await command.call(context, 'superchampionssingles6v6', null, user, user.connections[0]);
 			assert(options?.botTeam);
 			assert.equal(Teams.unpack(options.botTeam).length, 6);
+			const dex = Dex.forFormat('superchampionssingles6v6');
+			for (const set of Teams.unpack(options.botTeam)) {
+				const species = dex.species.get(set.species);
+				const category = species.baseStats.atk >= species.baseStats.spa ? 'Physical' : 'Special';
+				assert(set.moves.some(id => dex.moves.get(id).category === category), species.name);
+				const item = dex.items.get(set.item);
+				if (item.megaStone) assert(Object.keys(item.megaStone).includes(species.baseSpecies));
+				if (item.zMove) assert(item.zMoveType && set.moves.some(id => dex.moves.get(id).type === item.zMoveType));
+			}
 			room = Rooms.get('battle-superchampionssingles6v6-' + Rooms.global.lastBattle);
 			assert(room?.battle);
 			room.destroy(); room = null;

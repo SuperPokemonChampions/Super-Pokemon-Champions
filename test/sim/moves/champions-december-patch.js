@@ -47,7 +47,7 @@ describe('Champions December patch', () => {
 	it('gives Memento precedence within the same priority and lets Sing miss an ally', () => {
 		const rules = dex.formats.get('superchampions');
 		const source = {isAlly: () => true};
-		assert.equal(rules.onModifyPriority(0, source, null, {id: 'memento'}), 0.1);
+		assert.equal(rules.onFractionalPriority(0, source, null, {id: 'memento'}), 0.5);
 		const sing = {id: 'sing'};
 		rules.onAnyAccuracy(90, {}, source, sing);
 		assert(!sing.ignoreAccuracy);

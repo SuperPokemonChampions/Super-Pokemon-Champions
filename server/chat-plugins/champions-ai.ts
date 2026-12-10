@@ -13,17 +13,29 @@ function randomTeam(formatid: string): string {
 		while (team.length < 6 && pool.length) {
 			const pokemon = pool.splice(Math.floor(Math.random() * pool.length), 1)[0];
 			const candidates = [...new Set(dex.species.getFullLearnset(pokemon.id).flatMap(entry => Object.keys(entry.learnset || {})))];
-			let extraMove = '';
-			while (candidates.length && !extraMove) {
+			const moves: string[] = [];
+			const preferred = pokemon.baseStats.atk >= pokemon.baseStats.spa ? 'Physical' : 'Special';
+			const legal: ReturnType<typeof dex.moves.get>[] = [];
+			while (candidates.length) {
 				const id = candidates.splice(Math.floor(Math.random() * candidates.length), 1)[0];
 				const move = dex.moves.get(id);
-				if (!move.exists || move.category === 'Status' || move.id === 'quickattack' || move.isZ || move.isMax) continue;
-				if (!validator.checkCanLearn(move, pokemon, validator.allSources(pokemon), {level: 50})) extraMove = move.name;
+				if (!move.exists || move.isZ || move.isMax) continue;
+				if (!validator.checkCanLearn(move, pokemon, validator.allSources(pokemon), {level: 50})) legal.push(move);
 			}
+			const attack = legal.find(move => move.category === preferred && (move.basePower || move.damage || move.damageCallback));
+			if (!attack) continue;
+			moves.push(attack.name);
+			for (const move of legal) if (moves.length < 4 && !moves.includes(move.name)) moves.push(move.name);
+			const possibleItems = dex.items.all().filter(item => item.exists && !item.isNonstandard && (
+				(!item.megaStone && !item.zMove) ||
+				(item.megaStone && Object.keys(item.megaStone).includes(pokemon.baseSpecies)) ||
+				(item.zMoveType && !item.zMoveFrom && moves.some(move => dex.moves.get(move).type === item.zMoveType))
+			));
+			const item = possibleItems.length ? possibleItems[Math.floor(Math.random() * possibleItems.length)].name : '';
 			team.push({
-				name: pokemon.name, species: pokemon.name, ability: pokemon.abilities['0'], item: '',
-				moves: extraMove ? ['Quick Attack', extraMove] : ['Quick Attack'], nature: 'Hardy', gender: '', level: 50,
-				evs: {hp: 2, atk: 32, def: 0, spa: 0, spd: 0, spe: 32},
+				name: pokemon.name, species: pokemon.name, ability: pokemon.abilities['0'], item,
+				moves, nature: 'Hardy', gender: '', level: 50,
+				evs: {hp: 2, atk: preferred === 'Physical' ? 32 : 0, def: 0, spa: preferred === 'Special' ? 32 : 0, spd: 0, spe: 32},
 				ivs: {hp: 31, atk: 31, def: 31, spa: 31, spd: 31, spe: 31},
 			});
 		}

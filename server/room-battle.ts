@@ -14,7 +14,7 @@
 import { execSync } from "child_process";
 import { ProcessManager, type Streams } from '../lib';
 import { BattleStream } from "../sim/battle-stream";
-import { RandomPlayerAI } from '../sim/tools/random-player-ai';
+import { ChampionsBot } from './champions-bot';
 import { RoomGamePlayer, RoomGame } from "./room-game";
 import * as ConfigLoader from './config-loader';
 import type { Tournament } from './tournaments/index';
@@ -204,6 +204,7 @@ export class RoomBattleTimer {
 			accelerate: !timerSettings && !isChallenge,
 			...timerSettings,
 		};
+		Object.assign(this.settings, {starting: 120, grace: 0, addPerTurn: 15, maxPerTurn: 60, maxFirstTurn: 90, accelerate: false});
 		if (this.settings.maxPerTurn <= 0) this.settings.maxPerTurn = Infinity;
 
 		for (const player of this.battle.players) {
@@ -277,10 +278,6 @@ export class RoomBattleTimer {
 			if (this.battle.players.filter(p => !p.request.isWait).length <= 1) {
 				// first request of a mid-turn request (U-turn or faint-switch)
 				this.isFirstRequest = false;
-				const addPerMidTurnRequest = Math.min(this.settings.addPerTurn, TICK_TIME);
-				for (const curPlayer of this.battle.players) {
-					curPlayer.secondsLeft += addPerMidTurnRequest;
-				}
 			} else {
 				// second player of a request we've already updated the timer for
 			}
@@ -324,7 +321,8 @@ export class RoomBattleTimer {
 
 		const room = this.battle.room;
 		this.updateTurn();
-		const maxTurnTime = (this.isFirstRequest ? this.settings.maxFirstTurn : 0) || this.settings.maxPerTurn;
+		const preview = player.request.request && JSON.parse(player.request.request).teamPreview;
+		const maxTurnTime = preview ? this.settings.maxFirstTurn : this.settings.maxPerTurn;
 		player.turnSecondsLeft = Math.min(player.secondsLeft, maxTurnTime);
 
 		const secondsLeft = player.turnSecondsLeft;
@@ -501,7 +499,7 @@ export interface RoomBattleOptions {
 }
 
 export class RoomBattle extends RoomGame<RoomBattlePlayer> {
-	botAI: RandomPlayerAI | null = null;
+	botAI: ChampionsBot | null = null;
 	override readonly gameid = 'battle' as ID;
 	override readonly room!: GameRoom;
 	override readonly title: string;
@@ -563,7 +561,7 @@ export class RoomBattle extends RoomGame<RoomBattlePlayer> {
 		this.stream = PM.createStream();
 		if (options.botTeam) {
 			const stream = {write: (choice: string) => this.stream.write(`>p2 ${choice}`)};
-			this.botAI = new RandomPlayerAI(stream as any);
+			this.botAI = new ChampionsBot(stream as any, options.format);
 		}
 
 		let ratedMessage = options.ratedMessage || '';
@@ -779,6 +777,7 @@ export class RoomBattle extends RoomGame<RoomBattlePlayer> {
 
 		case 'update':
 			for (const line of lines.slice(1)) {
+				this.botAI?.receiveLine(line);
 				if (line.startsWith('|turn|')) {
 					this.turn = parseInt(line.slice(6));
 				}

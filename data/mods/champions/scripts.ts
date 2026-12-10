@@ -1,6 +1,13 @@
 export const Scripts: ModdedBattleScriptsData = {
 	gen: 9,
 	init() {
+		for (const id in this.data.Pokedex) {
+			const species = this.data.Pokedex[id];
+			if (species.tags?.includes('Paradox') || ['Protosynthesis', 'Quark Drive'].includes(species.abilities?.[0] || '') || ['koraidon', 'miraidon'].includes(id)) {
+				const modded = this.modData('Pokedex', id);
+				modded.abilities = {...modded.abilities, 1: 'Pressure'};
+			}
+		}
 		this.data.Moves.hiddenpowerfairy = { ...this.data.Moves.hiddenpowergrass, name: 'Hidden Power Fairy', type: 'Fairy', isNonstandard: null };
 		const ppTiers: Record<number, number> = { 5: 8, 10: 12, 15: 16 };
 		for (const id in this.data.Moves) {
@@ -21,7 +28,25 @@ export const Scripts: ModdedBattleScriptsData = {
 		}
 		for (const id of ['aurasphere', 'falsesurrender', 'feintattack', 'magicalleaf', 'magnetbomb', 'shadowpunch', 'shockwave']) this.modData('Moves', id).basePower = 80;
 		this.modData('Moves', 'disarmingvoice').basePower = 60;
-		this.modData('Moves', 'fakeout').basePower = 80;
+		this.modData('Moves', 'fakeout').basePower = 60;
+		this.modData('Moves', 'fakeout').secondary = {chance: 50, volatileStatus: 'flinch'};
+		this.modData('Moves', 'mudslap').pp = 20;
+		this.modData('Moves', 'psybeam').basePower = 85;
+		this.modData('Moves', 'psybeam').pp = 16;
+		this.modData('Moves', 'razorleaf').basePower = 65;
+		this.modData('Moves', 'razorleaf').accuracy = 100;
+		this.modData('Moves', 'signalbeam').secondary = {chance: 30, volatileStatus: 'confusion'};
+		this.modData('Moves', 'confusion').secondary = {chance: 30, volatileStatus: 'confusion'};
+		this.modData('Moves', 'sweetkiss').accuracy = 100;
+		this.modData('Moves', 'kinesis').accuracy = 100;
+		this.modData('Moves', 'kinesis').boosts = {accuracy: -2};
+		this.modData('Moves', 'kinesis').desc = 'Lowers the target’s accuracy by 2 stages. Acts earlier within the same priority.';
+		this.modData('Moves', 'kinesis').shortDesc = 'Lowers accuracy by 2; acts earlier.';
+		this.modData('Moves', 'confusion').desc = 'Has a 30% chance to confuse. Acts earlier within the same priority.';
+		this.modData('Moves', 'confusion').shortDesc = '30% confusion; acts earlier.';
+		this.modData('Moves', 'signalbeam').desc = 'Has a 30% chance to confuse.';
+		this.modData('Moves', 'signalbeam').shortDesc = '30% chance to confuse.';
+
 		this.modData('Moves', 'vitalthrow').basePower = 90;
 		for (const id of ['electroweb', 'sandtomb', 'whirlpool', 'wrap']) this.modData('Moves', id).accuracy = 100;
 		this.modData('Moves', 'irontail').accuracy = 90;
@@ -209,6 +234,12 @@ export const Scripts: ModdedBattleScriptsData = {
 			if (learnset) learnset.moonblast = ['9M'];
 		}
 
+		for (const id of ['aquaring', 'courtchange', 'curse', 'destinybond', 'disable', 'encore', 'glare', 'gravity', 'guardswap', 'haze', 'memento', 'minimize', 'magicroom', 'psychup', 'psychicterrain', 'quash', 'raindance', 'reflect', 'skillswap', 'speedswap', 'spite', 'torment', 'topsyturvy', 'bubble', 'defensecurl', 'ember', 'howl', 'thundershock', 'watergun', 'attract', 'confuseray', 'confusion', 'flash', 'growl', 'kinesis', 'leer', 'mist', 'safeguard', 'smokescreen', 'supersonic', 'sweetkiss', 'tailwhip', 'vinewhip']) {
+			const move = this.modData('Moves', id);
+			const text = this.getDescs('Moves', id as ID, move);
+			move.desc = `${move.desc || text?.desc || ''} Timing priority +0.5 within its normal priority; not blocked as a priority move.`.trim();
+			move.shortDesc = `${move.shortDesc || text?.shortDesc || ''} Timing: +0.5.`.trim();
+		}
 	},
 	statModify(baseStats, set, statName) {
 		const tr = this.trunc;

@@ -722,6 +722,7 @@ export class BattleActions {
 				if (this.battle.ruleTable.has('championssingles6v6rules') && target.side.dodgeActive) {
 					accuracy = this.battle.modify(typeof accuracy === 'number' ? accuracy : 100, 0.8);
 				}
+				if (this.battle.dex.currentMod === 'champions' && move.category === 'Status' && (move.accuracy === true || move.alwaysHit)) accuracy = true;
 				if (accuracy !== true) {
 					let boost = 0;
 					if (!move.ignoreAccuracy) {

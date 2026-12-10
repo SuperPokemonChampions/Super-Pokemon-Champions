@@ -1,4 +1,16 @@
 export const Conditions: import('../../../sim/dex-conditions').ModdedConditionDataTable = {
+	primordialsea: { inherit: true, duration: 5 },
+	desolateland: { inherit: true, duration: 5 },
+	deltastream: { inherit: true, duration: 5 },
+	confusion: {
+		inherit: true,
+		onStart(target, source, sourceEffect) {
+			if (sourceEffect?.id === 'lockedmove') this.add('-start', target, 'confusion', '[fatigue]');
+			else if (sourceEffect?.effectType === 'Ability') this.add('-start', target, 'confusion', '[from] ability: ' + sourceEffect.name, `[of] ${source}`);
+			else this.add('-start', target, 'confusion');
+			this.effectState.time = this.random(6, 9);
+		},
+	},
 	championsguardpriority: {
 		name: 'championsguardpriority', duration: 2, noCopy: true,
 		onEnd(pokemon) { pokemon.shouldPriority = undefined; },
@@ -102,7 +114,7 @@ export const Conditions: import('../../../sim/dex-conditions').ModdedConditionDa
 			}
 
 			// 1/3 chance for a Pokemon to wake up on turn 2
-			this.effectState.startTime = this.sample([2, 3, 3]);
+			this.effectState.startTime = this.random(2, 5);
 			this.effectState.time = this.effectState.startTime;
 
 			if (target.removeVolatile('nightmare')) {
@@ -122,7 +134,7 @@ export const Conditions: import('../../../sim/dex-conditions').ModdedConditionDa
 				target.formeChange('Shaymin', this.effect, true);
 			}
 
-			this.effectState.startTime = 3;
+			this.effectState.startTime = 4;
 			this.effectState.time = this.effectState.startTime;
 		},
 		onBeforeMove(pokemon, target, move) {

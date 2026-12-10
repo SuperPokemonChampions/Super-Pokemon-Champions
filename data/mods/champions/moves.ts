@@ -54,7 +54,7 @@ export const Moves: import('../../../sim/dex-moves').ModdedMoveDataTable = {
 		shortDesc: '30% accurate; OHKO only below 51% HP.',
 	},
 	minimize: {
-		inherit: true, priority: 0.1, boosts: { evasion: 4 },
+		inherit: true, priority: 0, boosts: { evasion: 4 },
 		onTry(source) { if (source.boosts.evasion > 0) return false; },
 		desc: 'Raises evasion by 4 stages. Fails with any positive evasion boost. Goes before moves of the same priority.',
 		shortDesc: '+4 evasion; fails if already boosted; acts first in priority.',
@@ -417,6 +417,8 @@ export const Moves: import('../../../sim/dex-moves').ModdedMoveDataTable = {
 	reflect: { inherit: true },
 	safeguard: {
 		inherit: true,
+		desc: 'Protects the team from status conditions and reduces attack damage by 25% for 5 turns. Acts earlier within the same priority.',
+		shortDesc: 'Protects from status; 25% less attack damage; acts earlier.',
 		condition: {
 			inherit: true,
 			onSourceModifyDamage(damage, source, target, move) {
@@ -838,12 +840,19 @@ export const Moves: import('../../../sim/dex-moves').ModdedMoveDataTable = {
 	},
 	fakeout: {
 		inherit: true,
+		onTry(source) {
+			if (source.activeMoveActions > 1) {
+				this.hint('Fake Out only works on your first turn out.');
+				return false;
+			}
+		},
 		onDisableMove(pokemon) {
 			if (pokemon.activeMoveActions) {
 				pokemon.disableMove('fakeout');
 			}
 		},
-		desc: "Has a 100% chance to make the target flinch. This move cannot be selected unless it is the user's first turn on the field.",
+		desc: "Has a 50% chance to make the target flinch. This move can only be used on the user's first turn on the field.",
+		shortDesc: "50% flinch; first turn on the field only.",
 	},
 	falsesurrender: {
 		inherit: true,
@@ -1159,6 +1168,14 @@ export const Moves: import('../../../sim/dex-moves').ModdedMoveDataTable = {
 	mist: {
 		inherit: true,
 		isNonstandard: "Past",
+		condition: {
+			inherit: true,
+			onModifyAccuracy(accuracy, target, source, move) {
+				if (source && target !== source && typeof accuracy === 'number') return accuracy * 0.75;
+			},
+		},
+		desc: 'Protects the team from stat drops and reduces incoming move accuracy by 25% for 5 turns. Acts earlier within the same priority.',
+		shortDesc: 'Blocks stat drops; 25% evasion; acts earlier.',
 	},
 	mistball: {
 		inherit: true,

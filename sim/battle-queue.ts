@@ -247,7 +247,7 @@ export class BattleQueue {
 					}));
 				}
 				action.fractionalPriority = this.battle.runEvent('FractionalPriority', action.pokemon, null, action.move, 0);
-				if ([
+				if (this.battle.dex.currentMod !== 'champions' && [
 					'aquaring', 'courtchange', 'curse', 'disable', 'encore', 'glare', 'gravity', 'guardswap',
 					'haze', 'imprison', 'magicroom', 'psychup', 'psychicterrain', 'quash', 'raindance',
 					'reflect', 'safeguard', 'skillswap', 'speedswap', 'spite', 'torment', 'topsyturvy',

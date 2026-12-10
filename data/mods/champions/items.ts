@@ -3,7 +3,7 @@ export const Items: import('../../../sim/dex-items').ModdedItemDataTable = {
 		name: 'Standardite', spritenum: 130,
 		onTakeItem() { return false; },
 		onSourceModifyDamage(damage, source, target) {
-			if (target.species.bst < 559 && source.species.bst >= 560) {
+			if (!source.hasAbility?.(['truant', 'slowstart', 'defeatist']) && target.species.bst < 559 && source.species.bst >= 560) {
 				this.add('-activate', target, 'item: Standardite');
 				this.add('-message', `${target.name}'s Standardite reduced the damage!`);
 				return this.chainModify(0.5);
@@ -12,23 +12,37 @@ export const Items: import('../../../sim/dex-items').ModdedItemDataTable = {
 		onDamage(damage, target, source, effect) {
 			if (!source || source === target || effect.effectType !== 'Move') return;
 			const move = effect as ActiveMove;
-			if ((move.damage || move.damageCallback) && target.species.bst < 559 && source.species.bst >= 560) {
+			if ((move.damage || move.damageCallback) && !source.hasAbility?.(['truant', 'slowstart', 'defeatist']) && target.species.bst < 559 && source.species.bst >= 560) {
 				this.add('-activate', target, 'item: Standardite');
 				this.add('-message', `${target.name}'s Standardite reduced the damage!`);
 				return this.chainModify(0.5);
 			}
 		},
-		desc: 'Holder with BST below 559 takes half damage from Pokemon with BST 560 or higher, including Mega Pokemon and Z-Moves. Cannot be removed or transferred.',
+		desc: 'Holder with BST below 559 takes half damage from Pokemon with BST 560 or higher, including Mega Pokemon and Z-Moves. Truant, Slow Start and Defeatist attackers are unaffected. Cannot be removed or transferred.',
 		shortDesc: 'BST below 559: half damage from BST 560+ attackers.',
 	},
 	shinepowder: {
 		name: 'Shine Powder', spritenum: 51,
 		onTakeItem() { return false; },
 		onModifyAccuracy(accuracy: number | true, target, source, move) {
-			if (source && target !== source && move.category !== 'Status' && target.species.bst < 559 && source.species.bst >= 560) return (accuracy === true ? 100 : accuracy) * 0.5;
+			if (source && !source.hasAbility(['truant', 'slowstart', 'defeatist']) && target !== source && move.category !== 'Status' && target.species.bst < 559 && source.species.bst >= 560) return (accuracy === true ? 100 : accuracy) * 0.5;
 		},
-		desc: 'If the holder has BST below 559, damaging moves from Pokemon with BST 560 or higher have half accuracy, including Z-Moves. Cannot be removed or transferred.',
+		desc: 'If the holder has BST below 559, damaging moves from Pokemon with BST 560 or higher have half accuracy, including Z-Moves. Truant, Slow Start and Defeatist attackers are unaffected. Cannot be removed or transferred.',
 		shortDesc: 'BST below 559: halves accuracy of damaging moves from BST 560+ foes.',
+	},
+	masterbelt: {
+		name: 'Master Belt', spritenum: 132,
+		onTakeItem() { return false; },
+		onModifyDamage(damage, source, target) {
+			if (target && !target.hasAbility(['truant', 'slowstart', 'defeatist']) && source.species.bst < 559 && target.species.bst >= 560) return this.chainModify(2);
+		},
+		onSourceDamage(damage, target, source, effect) {
+			if (!source || !target || source === target || effect?.effectType !== 'Move') return;
+			const move = effect as ActiveMove;
+			if ((move.damage || move.damageCallback) && !target.hasAbility(['truant', 'slowstart', 'defeatist']) && source.species.bst < 559 && target.species.bst >= 560) return this.chainModify(2);
+		},
+		desc: 'Holder with BST below 559 deals double damage to Pokémon with BST 560 or higher, including Mega Pokémon. Truant, Slow Start and Defeatist users are immune. Cannot be removed or transferred.',
+		shortDesc: 'BST below 559: double damage to BST 560+ foes, with ability exceptions.',
 	},
 	shellbell: {
 		inherit: true,

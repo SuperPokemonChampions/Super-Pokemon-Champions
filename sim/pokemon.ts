@@ -605,7 +605,7 @@ export class Pokemon {
 		return this.battle.modify(stat, (modifier || 1));
 	}
 
-	getStat(statName: StatIDExceptHP, unboosted?: boolean, unmodified?: boolean) {
+	getStat(statName: StatIDExceptHP, unboosted?: boolean, unmodified?: boolean, target?: Pokemon | null, move?: ActiveMove | null) {
 		statName = toID(statName) as StatIDExceptHP;
 		// @ts-expect-error type checking prevents 'hp' from being passed, but we're paranoid
 		if (statName === 'hp') throw new Error("Please read `maxhp` directly");
@@ -643,7 +643,7 @@ export class Pokemon {
 		// stat modifier effects
 		if (!unmodified) {
 			const statTable: { [s in StatIDExceptHP]: string } = { atk: 'Atk', def: 'Def', spa: 'SpA', spd: 'SpD', spe: 'Spe' };
-			stat = this.battle.runEvent('Modify' + statTable[statName], this, null, null, stat);
+			stat = this.battle.runEvent('Modify' + statTable[statName], this, target || null, move || null, stat);
 		}
 
 		if (statName === 'spe' && stat > 10000 && !this.battle.format.battle?.trunc) stat = 10000;

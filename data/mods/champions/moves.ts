@@ -15,8 +15,8 @@ export const Moves: import('../../../sim/dex-moves').ModdedMoveDataTable = {
 	hiddenpower: {
 		inherit: true, isNonstandard: null,
 		onModifyType(move, source) { move.type = source.species.baseSpecies === 'Unown' ? '???' : source.hpType || 'Dark'; },
-		onModifyMove(move, source) {
-			move.category = source.getStat('atk') > source.getStat('spa') ? 'Physical' : 'Special';
+		onModifyMove(move, source, target) {
+			move.category = source.getStat('atk', false, false, target, move) > source.getStat('spa', false, false, target, move) ? 'Physical' : 'Special';
 			if (source.species.baseSpecies === 'Unown') { move.forceSTAB = true; move.ignoreImmunity = true; }
 		},
 		onEffectiveness(typeMod, target, type, move) {

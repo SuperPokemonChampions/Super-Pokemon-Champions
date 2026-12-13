@@ -141,7 +141,7 @@ export const MovesText: { [id: IDEntry]: MoveText } = {
 	ancientpower: {
 		name: "Ancient Power",
 		desc: "Has a 10% chance to raise the user's Attack, Defense, Special Attack, Special Defense, and Speed by 2 stages.",
-		shortDesc: "20% chance to raise all stats by 1 (not acc/eva).",
+		shortDesc: "10% chance to raise Atk, Def, Sp. Atk, Sp. Def, and Speed by 2.",
 	},
 	appleacid: {
 		name: "Apple Acid",

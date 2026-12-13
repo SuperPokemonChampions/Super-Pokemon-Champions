@@ -151,7 +151,7 @@ export const Rulesets: import('../sim/dex-formats').FormatDataTable = {
 				bstTotal += ['Slaking', 'Regigigas', 'Archeops'].includes(species.baseSpecies) ? bst / 2 : bst;
 			}
 			if (levelTotal > 300) return [`The team's combined levels cannot exceed 300 (currently ${levelTotal}).`];
-			if (bstTotal > 2440) return [`The team's adjusted base stat total cannot exceed 2,440 (currently ${bstTotal}).`];
+			if (bstTotal > 2600) return [`The team's adjusted base stat total cannot exceed 2,600 (currently ${bstTotal}).`];
 		},
 		onValidateSet(set) {
 			const species = this.dex.species.get(set.species);
@@ -173,7 +173,7 @@ export const Rulesets: import('../sim/dex-formats').FormatDataTable = {
 			return problems;
 		},
 		onBegin() {
-			this.add('rule', 'Singles 6v6: Levels 45–55; combined levels ≤ 300; adjusted team BST ≤ 2,440; lower offensive stat ignored.');
+			this.add('rule', 'Singles 6v6: Levels 45–55; combined levels ≤ 300; adjusted team BST ≤ 2,600; lower offensive stat ignored.');
 			this.add('rule', 'One battle gimmick: Mega Evolution or Z-Move');
 		},
 	},

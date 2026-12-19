@@ -1,4 +1,4 @@
-import { Teams } from '../../sim/teams';
+import { Teams, CHAMPIONS_SECOND_ITEMS } from '../../sim/teams';
 import { TeamValidator } from '../../sim/team-validator';
 
 function randomTeam(formatid: string): string {
@@ -26,14 +26,16 @@ function randomTeam(formatid: string): string {
 			if (!attack) continue;
 			moves.push(attack.name);
 			for (const move of legal) if (moves.length < 4 && !moves.includes(move.name)) moves.push(move.name);
-			const possibleItems = dex.items.all().filter(item => item.exists && !item.isNonstandard && (
+			const possibleItems = dex.items.all().filter(item => item.exists && !item.isNonstandard && !CHAMPIONS_SECOND_ITEMS.has(item.id) && (
 				(!item.megaStone && !item.zMove) ||
 				(item.megaStone && Object.keys(item.megaStone).includes(pokemon.baseSpecies)) ||
 				(item.zMoveType && !item.zMoveFrom && moves.some(move => dex.moves.get(move).type === item.zMoveType))
 			));
 			const item = possibleItems.length ? possibleItems[Math.floor(Math.random() * possibleItems.length)].name : '';
+			const secondItems = [...CHAMPIONS_SECOND_ITEMS].map(id => dex.items.get(id)).filter(candidate => candidate.exists);
+			const item2 = secondItems.length ? secondItems[Math.floor(Math.random() * secondItems.length)].name : '';
 			team.push({
-				name: pokemon.name, species: pokemon.name, ability: pokemon.abilities['0'], item,
+				name: pokemon.name, species: pokemon.name, ability: pokemon.abilities['0'], item, item2,
 				moves, nature: 'Hardy', gender: '', level: 50,
 				evs: {hp: 2, atk: preferred === 'Physical' ? 32 : 0, def: 0, spa: preferred === 'Special' ? 32 : 0, spd: 0, spe: 32},
 				ivs: {hp: 31, atk: 31, def: 31, spa: 31, spd: 31, spe: 31},

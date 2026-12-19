@@ -70,7 +70,7 @@ export const Rulesets: import('../sim/dex-formats').FormatDataTable = {
 				'aquaring', 'courtchange', 'curse', 'destinybond', 'disable', 'encore', 'glare', 'gravity',
 				'guardswap', 'haze', 'memento', 'minimize', 'magicroom', 'psychup', 'psychicterrain', 'quash', 'raindance', 'reflect', 'skillswap', 'speedswap', 'spite', 'torment', 'topsyturvy', 'bubble', 'defensecurl', 'ember',
 				'howl', 'thundershock', 'watergun', 'attract', 'confuseray', 'confusion', 'flash', 'growl',
-				'kinesis', 'leer', 'mist', 'safeguard', 'smokescreen', 'supersonic', 'sweetkiss', 'tailwhip', 'vinewhip',
+				'gust', 'kinesis', 'leer', 'mist', 'safeguard', 'smokescreen', 'supersonic', 'sweetkiss', 'tailwhip', 'vinewhip',
 			].includes(move.id)) priority += 0.5;
 			return priority;
 		},

@@ -10,6 +10,12 @@
 import { Dex, toID } from './dex';
 import type { PRNG, PRNGSeed } from './prng';
 
+export const CHAMPIONS_SECOND_ITEMS = new Set([
+	'cheriberry', 'chestoberry', 'pechaberry', 'rawstberry', 'aspearberry', 'persimberry',
+	'sitrusberry', 'focusband', 'brightpowder', 'laxincense', 'berserkgene',
+	'masterbelt', 'shinepowder', 'standardite',
+]);
+
 interface ExportOptions {
 	hideStats?: boolean;
 	removeNicknames?: boolean | ((nickname: string) => string | null);
@@ -32,6 +38,8 @@ export interface PokemonSet {
 	 * This should always be converted to an id before use.
 	 */
 	item: string;
+	/** A second held item, used by Champions formats. */
+	item2?: string;
 	/**
 	 * This can be an id, e.g. "shieldsdown" or a full name,
 	 * e.g. "Shields Down".
@@ -199,13 +207,14 @@ export const Teams = new class Teams {
 				buf += '|';
 			}
 
-			if (set.pokeball || set.hpType || set.gigantamax ||
+			if (set.item2 || set.pokeball || set.hpType || set.gigantamax ||
 				(set.dynamaxLevel !== undefined && set.dynamaxLevel !== 10) || set.teraType) {
 				buf += `,${set.hpType || ''}`;
 				buf += `,${this.packName(set.pokeball || '')}`;
 				buf += `,${set.gigantamax ? 'G' : ''}`;
 				buf += `,${set.dynamaxLevel !== undefined && set.dynamaxLevel !== 10 ? set.dynamaxLevel : ''}`;
 				buf += `,${set.teraType || ''}`;
+				if (set.item2) buf += `,${this.packName(set.item2)}`;
 			}
 		}
 
@@ -326,9 +335,9 @@ export const Teams = new class Teams {
 			j = buf.indexOf(']', i);
 			let misc;
 			if (j < 0) {
-				if (i < buf.length) misc = buf.substring(i).split(',', 6);
+				if (i < buf.length) misc = buf.substring(i).split(',', 7);
 			} else {
-				if (i !== j) misc = buf.substring(i, j).split(',', 6);
+				if (i !== j) misc = buf.substring(i, j).split(',', 7);
 			}
 			if (misc) {
 				set.happiness = (misc[0] ? Number(misc[0]) : 255);
@@ -337,6 +346,7 @@ export const Teams = new class Teams {
 				set.gigantamax = !!misc[3];
 				set.dynamaxLevel = (misc[4] ? Number(misc[4]) : 10);
 				set.teraType = misc[5];
+				set.item2 = this.unpackName(misc[6] || '', Dex.items);
 			}
 			if (j < 0) break;
 			i = j + 1;
@@ -392,6 +402,7 @@ export const Teams = new class Teams {
 		if (set.ability) {
 			out += `Ability: ${set.ability}  \n`;
 		}
+		if (set.item2) out += `Item 2: ${set.item2}  \n`;
 
 		// details
 		if (set.level && set.level !== 100) {
@@ -479,6 +490,8 @@ export const Teams = new class Teams {
 				set.species = Dex.species.get(line).name;
 				set.name = '';
 			}
+		} else if (line.startsWith('Item 2: ')) {
+			set.item2 = line.slice(8).trim();
 		} else if (line.startsWith('Trait: ')) {
 			line = line.slice(7);
 			set.ability = aggressive ? toID(line) : line;

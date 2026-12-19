@@ -8,7 +8,7 @@ export const Conditions: import('../../../sim/dex-conditions').ModdedConditionDa
 			if (sourceEffect?.id === 'lockedmove') this.add('-start', target, 'confusion', '[fatigue]');
 			else if (sourceEffect?.effectType === 'Ability') this.add('-start', target, 'confusion', '[from] ability: ' + sourceEffect.name, `[of] ${source}`);
 			else this.add('-start', target, 'confusion');
-			this.effectState.time = this.random(6, 9);
+			this.effectState.time = this.random(5, 7);
 		},
 	},
 	championsguardpriority: {

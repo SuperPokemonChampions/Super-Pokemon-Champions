@@ -11,7 +11,7 @@ import { Dex, toID } from './dex';
 import type { MoveSource } from './dex-species';
 import { Utils } from '../lib/utils';
 import { Tags } from '../data/tags';
-import { Teams } from './teams';
+import { Teams, CHAMPIONS_SECOND_ITEMS } from './teams';
 import { PRNG } from './prng';
 import { type RuleTable } from './dex-formats';
 
@@ -570,6 +570,21 @@ export class TeamValidator {
 		if (!set) {
 			return [`This is not a Pokemon.`];
 		}
+		if (ruleTable.has('superchampions')) {
+			if (CHAMPIONS_SECOND_ITEMS.has(toID(set.item))) {
+				problems.push(`${set.species}: ${set.item} can only be held in item slot 2.`);
+			}
+			if (set.item2) {
+				const secondItem = dex.items.get(Utils.getString(set.item2));
+				if (!secondItem.exists || !CHAMPIONS_SECOND_ITEMS.has(secondItem.id)) {
+					problems.push(`${set.species}: ${set.item2} is not legal in item slot 2.`);
+				} else {
+					set.item2 = secondItem.name;
+				}
+			}
+		} else if (set.item2) {
+			return [`${set.species || 'This Pokémon'} cannot use a second item in this format.`];
+		}
 
 		let species = dex.species.get(set.species);
 		set.species = species.name;
@@ -722,6 +737,10 @@ export class TeamValidator {
 
 		problem = this.checkItem(set, item, setHas);
 		if (problem) problems.push(problem);
+		if (ruleTable.has('superchampions') && set.item2 && CHAMPIONS_SECOND_ITEMS.has(toID(set.item2))) {
+			problem = this.checkItem(set, dex.items.get(set.item2), setHas);
+			if (problem) problems.push(problem);
+		}
 		if (ruleTable.has('obtainablemisc')) {
 			if (dex.gen === 4 && item.id === 'griseousorb' && species.num !== 487) {
 				problems.push(`${set.name} cannot hold the Griseous Orb.`, `(In Gen 4, only Giratina could hold the Griseous Orb).`);

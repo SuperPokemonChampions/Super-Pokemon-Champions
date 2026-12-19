@@ -1,4 +1,85 @@
+import { CHAMPIONS_SECOND_ITEMS } from '../../../sim/teams';
+
+function stealHeldItem(this: Battle, owner: Pokemon, receiver: Pokemon, ability: string) {
+	const slots = owner.removableItemSlots(receiver, (_item, slot) => !receiver.itemInSlot(slot));
+	if (!slots.length) return false;
+	const slot = this.sample(slots);
+	const item = owner.takeItem(receiver, slot);
+	if (!item) return false;
+	const set = () => receiver.setItem(item, owner);
+	if (!receiver.withItemSlot(slot, set)) {
+		owner.withItemSlot(slot, () => owner.setItem(item, receiver));
+		return false;
+	}
+	this.add('-enditem', owner, item, '[silent]', `[from] ability: ${ability}`, `[of] ${receiver}`);
+	this.add('-item', receiver, item, `[from] ability: ${ability}`, `[of] ${owner}`);
+	return true;
+}
+
 export const Abilities: import('../../../sim/dex-abilities').ModdedAbilityDataTable = {
+	frisk: {
+		inherit: true,
+		onStart(pokemon) {
+			for (const target of pokemon.foes()) {
+				for (const id of [target.item, target.item2]) {
+					if (id) this.add('-item', target, this.dex.items.getByID(id).name, '[from] ability: Frisk', `[of] ${pokemon}`);
+				}
+			}
+		},
+	},
+	harvest: {
+		inherit: true,
+		onResidual(pokemon) {
+			const item = this.dex.items.get(pokemon.lastItem);
+			const slot = CHAMPIONS_SECOND_ITEMS.has(item.id) ? 2 : 1;
+			if (!pokemon.hp || !item.isBerry || pokemon.itemInSlot(slot)) return;
+			if (!this.field.isWeather(['sunnyday', 'desolateland']) && !this.randomChance(1, 2)) return;
+			const assign = () => pokemon.setItem(item);
+			pokemon.withItemSlot(slot, assign);
+			pokemon.lastItem = '';
+			this.add('-item', pokemon, item, '[from] ability: Harvest');
+		},
+	},
+	magician: {
+		inherit: true,
+		onAfterMoveSecondarySelf(source, target, move) {
+			if (!move || source.switchFlag === true || !move.hitTargets || source.volatiles['gem'] || move.id === 'fling' || move.category === 'Status') return;
+			const targets = move.hitTargets;
+			this.speedSort(targets);
+			for (const pokemon of targets) if (pokemon !== source && stealHeldItem.call(this, pokemon, source, 'Magician')) return;
+		},
+	},
+	pickpocket: {
+		inherit: true,
+		onAfterMoveSecondary(target, source, move) {
+			if (!source || source === target || !move?.flags['contact'] || target.switchFlag || target.forceSwitchFlag || source.switchFlag === true) return;
+			stealHeldItem.call(this, source, target, 'Pickpocket');
+		},
+	},
+	pickup: {
+		inherit: true,
+		onResidual(pokemon) {
+			const targets = this.getAllActive().filter(target => {
+				if (!target.lastItem || !target.usedItemThisTurn || !pokemon.isAdjacent(target)) return false;
+				const slot = CHAMPIONS_SECOND_ITEMS.has(target.lastItem) ? 2 : 1;
+				return !pokemon.itemInSlot(slot);
+			});
+			if (!targets.length) return;
+			const target = this.sample(targets);
+			const item = target.lastItem;
+			target.lastItem = '';
+			const slot = CHAMPIONS_SECOND_ITEMS.has(item) ? 2 : 1;
+			this.add('-item', pokemon, this.dex.items.get(item), '[from] ability: Pickup');
+			pokemon.withItemSlot(slot, () => pokemon.setItem(item));
+		},
+	},
+	symbiosis: {
+		inherit: true,
+		onAllyAfterUseItem(item, pokemon) {
+			if (pokemon.switchFlag) return;
+			stealHeldItem.call(this, this.effectState.target, pokemon, 'Symbiosis');
+		},
+	},
 	noguard: {
 		inherit: true,
 		onAnyInvulnerability(target, source, move) {
@@ -27,10 +108,13 @@ export const Abilities: import('../../../sim/dex-abilities').ModdedAbilityDataTa
 	},
 	unburden: {
 		inherit: true,
+		onTakeItem(item, pokemon) {
+			if (!pokemon.checkingItemRemoval) pokemon.addVolatile('unburden');
+		},
 		condition: {
 			inherit: true,
 			onModifySpe(spe, pokemon) {
-				if (!pokemon.item && !pokemon.ignoringAbility()) return this.chainModify(1.5);
+				if (!pokemon.item && !pokemon.item2 && !pokemon.ignoringAbility()) return this.chainModify(1.5);
 			},
 		},
 		desc: 'Speed is 1.5x after losing a held item.', shortDesc: '1.5x Speed after losing its item.',

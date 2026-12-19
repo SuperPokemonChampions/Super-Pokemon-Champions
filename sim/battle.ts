@@ -528,7 +528,7 @@ export class Battle {
 				if (effect.effectType === 'Ability' && !handler.state.id.startsWith('ability:')) {
 					expectedStateLocation = handler.state.target.abilityState;
 				} else if (effect.effectType === 'Item' && !handler.state.id.startsWith('item:')) {
-					expectedStateLocation = handler.state.target.itemState;
+					expectedStateLocation = handler.state === handler.state.target.item2State ? handler.state.target.item2State : handler.state.target.itemState;
 				} else if (effect.effectType === 'Status') {
 					expectedStateLocation = handler.state.target.statusState;
 				} else {
@@ -559,7 +559,12 @@ export class Battle {
 			if ((handler.effectHolder as Side).sideConditions) handlerEventid = `Side${eventid}`;
 			if ((handler.effectHolder as Field).pseudoWeather) handlerEventid = `Field${eventid}`;
 			if (handler.callback) {
-				this.singleEvent(handlerEventid, effect, handler.state, handler.effectHolder, null, null, undefined, handler.callback);
+				const holder = handler.effectHolder;
+				if (holder instanceof Pokemon && effect.effectType === 'Item' && handler.state === holder.item2State) {
+					holder.withSecondItem(() => this.singleEvent(handlerEventid, effect, handler.state, holder, null, null, undefined, handler.callback));
+				} else {
+					this.singleEvent(handlerEventid, effect, handler.state, holder, null, null, undefined, handler.callback);
+				}
 			}
 
 			this.faintMessages();
@@ -828,6 +833,10 @@ export class Battle {
 			}
 			const effect = handler.effect;
 			const effectHolder = handler.effectHolder;
+			if (effect.effectType === 'Item' && effectHolder instanceof Pokemon) {
+				if (handler.state?.target === effectHolder && handler.state !== effectHolder.itemState && handler.state !== effectHolder.item2State) continue;
+				if (eventid === 'TakeItem' && relayVar?.id && effect.id !== relayVar.id) continue;
+			}
 			// this.debug('match ' + eventid + ': ' + status.id + ' ' + status.effectType);
 			if (effect.effectType === 'Status' && (effectHolder as Pokemon).status !== effect.id) {
 				// it's changed; call it off
@@ -901,7 +910,11 @@ export class Battle {
 				this.effectState = handler.state || this.initEffectState({});
 				this.effectState.target = effectHolder;
 
-				returnVal = handler.callback.apply(this, args);
+				if (effect.effectType === 'Item' && effectHolder instanceof Pokemon && handler.state === effectHolder.item2State) {
+					returnVal = effectHolder.withSecondItem(() => (handler.callback as Function).apply(this, args));
+				} else {
+					returnVal = handler.callback.apply(this, args);
+				}
 
 				this.effect = parentEffect;
 				this.effectState = parentEffectState;
@@ -1127,6 +1140,15 @@ export class Battle {
 			handlers.push(this.resolvePriority({
 				effect: item, callback, state: pokemon.itemState, end: pokemon.clearItem, effectHolder: pokemon,
 			}, callbackName));
+		}
+		if (pokemon.item2) {
+			const item2 = this.dex.items.getByID(pokemon.item2);
+			const item2Callback = this.getCallback(pokemon, item2, callbackName);
+			if (item2Callback !== undefined || (getKey && pokemon.item2State[getKey])) {
+				handlers.push(this.resolvePriority({
+					effect: item2, callback: item2Callback, state: pokemon.item2State, end: pokemon.clearItem, effectHolder: pokemon,
+				}, callbackName));
+			}
 		}
 		const species = pokemon.baseSpecies;
 		callback = this.getCallback(pokemon, species, callbackName);
@@ -2571,6 +2593,7 @@ export class Battle {
 				this.runEvent('Faint', pokemon, faintData.source, faintData.effect);
 				this.singleEvent('End', pokemon.getAbility(), pokemon.abilityState, pokemon);
 				this.singleEvent('End', pokemon.getItem(), pokemon.itemState, pokemon);
+				if (pokemon.item2) pokemon.withSecondItem(() => this.singleEvent('End', pokemon.getItem(), pokemon.itemState, pokemon));
 				if (pokemon.formeRegression && !pokemon.transformed) {
 					// before clearing volatiles
 					pokemon.baseSpecies = this.dex.species.get(pokemon.set.species || pokemon.set.name);
@@ -3214,6 +3237,7 @@ export class Battle {
 					name: '',
 					species: set.species,
 					item: set.item,
+					item2: set.item2,
 					ability: set.ability,
 					moves: set.moves,
 					nature: this.format.mod === 'champions' ? set.nature : '',

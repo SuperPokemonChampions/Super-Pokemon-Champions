@@ -82,6 +82,7 @@ export interface PokemonSwitchRequestData {
 	/** Permanent ability (the one applied on switch-in). */
 	baseAbility: ID;
 	item: ID;
+	item2?: ID;
 	pokeball: ID;
 	/** Current ability. Only sent in Gen 7+. */
 	ability?: ID;

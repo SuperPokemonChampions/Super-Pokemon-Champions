@@ -125,6 +125,10 @@ export class Pokemon {
 
 	item: ID;
 	itemState: EffectState;
+	item2: ID;
+	item2State: EffectState;
+	secondItemContext = false;
+	checkingItemRemoval = false;
 	lastItem: ID;
 	usedItemThisTurn: boolean;
 	ateBerry: boolean;
@@ -431,6 +435,8 @@ export class Pokemon {
 
 		this.item = toID(set.item);
 		this.itemState = this.battle.initEffectState({ id: this.item, target: this });
+		this.item2 = this.battle.dex.currentMod === 'champions' ? toID(set.item2) : '';
+		this.item2State = this.battle.initEffectState({ id: this.item2, target: this });
 		this.lastItem = '';
 		this.usedItemThisTurn = false;
 		this.ateBerry = false;
@@ -1197,6 +1203,7 @@ export class Pokemon {
 			}),
 			baseAbility: this.baseAbility,
 			item: this.item,
+			item2: this.item2 || undefined,
 			pokeball: this.pokeball,
 		};
 		if (this.battle.gen > 6) entry.ability = this.ability;
@@ -1585,6 +1592,7 @@ export class Pokemon {
 
 		delete this.abilityState.started;
 		delete this.itemState.started;
+		delete this.item2State.started;
 
 		this.setSpecies(this.baseSpecies);
 	}
@@ -1877,9 +1885,39 @@ export class Pokemon {
 		return false;
 	}
 
-	takeItem(source?: Pokemon) {
+	/** Slots from which the current effect may remove an item. */
+	removableItemSlots(source?: Pokemon, filter?: (item: Item, slot: 1 | 2) => boolean): (1 | 2)[] {
+		source ||= this;
+		const slots: (1 | 2)[] = [];
+		for (const slot of [1, 2] as const) {
+			if (!this.itemInSlot(slot)) continue;
+			const canTake = () => {
+				const item = this.getItem();
+				if (!item.id || (filter && !filter(item, slot))) return false;
+				const previous = this.checkingItemRemoval;
+				this.checkingItemRemoval = true;
+				try {
+					return !!this.battle.runEvent('TakeItem', this, source, null, item);
+				} finally {
+					this.checkingItemRemoval = previous;
+				}
+			};
+			if (this.withItemSlot(slot, canTake)) slots.push(slot);
+		}
+		return slots;
+	}
+
+	takeItem(source?: Pokemon, preferredSlot?: 1 | 2): Item | false | undefined {
 		if (!source) source = this;
 		if (this.battle.gen <= 4 && (this.itemKnockedOff || source.itemKnockedOff)) return false;
+		if (this.itemInSlot(2) && preferredSlot === undefined) {
+			const slots = this.removableItemSlots(source);
+			if (!slots.length) return false;
+			preferredSlot = this.battle.sample(slots);
+		}
+		if (preferredSlot !== undefined && ((preferredSlot === 2) !== this.secondItemContext)) {
+			return this.withSecondItem(() => this.takeItem(source, preferredSlot));
+		}
 		if (!this.item) return;
 		const item = this.getItem();
 		if (this.battle.runEvent('TakeItem', this, source, null, item)) {
@@ -1921,7 +1959,33 @@ export class Pokemon {
 		return this.battle.dex.items.getByID(this.item);
 	}
 
+	/** Run an existing one-item operation against the second held-item slot. */
+	withSecondItem<T>(callback: () => T): T {
+		[this.item, this.item2] = [this.item2, this.item];
+		[this.itemState, this.item2State] = [this.item2State, this.itemState];
+		this.secondItemContext = !this.secondItemContext;
+		try {
+			return callback();
+		} finally {
+			this.secondItemContext = !this.secondItemContext;
+			[this.item, this.item2] = [this.item2, this.item];
+			[this.itemState, this.item2State] = [this.item2State, this.itemState];
+		}
+	}
+
+	itemInSlot(slot: 1 | 2) {
+		return (slot === 2) === this.secondItemContext ? this.item : this.item2;
+	}
+
+	withItemSlot<T>(slot: 1 | 2, callback: () => T): T {
+		return (slot === 2) === this.secondItemContext ? callback() : this.withSecondItem(callback);
+	}
+
 	hasItem(item: string | string[]) {
+		if (this.item2 && !this.ignoringItem()) {
+			const ids = (Array.isArray(item) ? item : [item]).map(toID);
+			if (ids.includes(this.item2)) return true;
+		}
 		if (Array.isArray(item)) {
 			if (!item.map(toID).includes(this.item)) return false;
 		} else {

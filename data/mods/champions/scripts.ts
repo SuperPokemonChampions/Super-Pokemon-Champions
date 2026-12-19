@@ -21,6 +21,7 @@ export const Scripts: ModdedBattleScriptsData = {
 			move.noPPBoosts = true;
 		}
 		this.modData('Moves', 'aromatherapy').isNonstandard = null;
+		this.modData('Moves', 'refresh').pp = 8;
 		for (const [id, pp] of Object.entries({aurasphere:12, bind:12, clearsmog:16, disarmingvoice:20, falsesurrender:16, feintattack:12, highhorsepower:16, magicalleaf:12, magnetbomb:12, return:16, sandtomb:12, shadowpunch:12, shockwave:12, vitalthrow:12, whirlpool:12, wrap:16})) {
 			const move = this.modData('Moves', id);
 			move.pp = pp;
@@ -234,7 +235,7 @@ export const Scripts: ModdedBattleScriptsData = {
 			if (learnset) learnset.moonblast = ['9M'];
 		}
 
-		for (const id of ['aquaring', 'courtchange', 'curse', 'destinybond', 'disable', 'encore', 'glare', 'gravity', 'guardswap', 'haze', 'memento', 'minimize', 'magicroom', 'psychup', 'psychicterrain', 'quash', 'raindance', 'reflect', 'skillswap', 'speedswap', 'spite', 'torment', 'topsyturvy', 'bubble', 'defensecurl', 'ember', 'howl', 'thundershock', 'watergun', 'attract', 'confuseray', 'confusion', 'flash', 'growl', 'kinesis', 'leer', 'mist', 'safeguard', 'smokescreen', 'supersonic', 'sweetkiss', 'tailwhip', 'vinewhip']) {
+		for (const id of ['aquaring', 'courtchange', 'curse', 'destinybond', 'disable', 'encore', 'glare', 'gravity', 'guardswap', 'haze', 'memento', 'minimize', 'magicroom', 'psychup', 'psychicterrain', 'quash', 'raindance', 'reflect', 'skillswap', 'speedswap', 'spite', 'torment', 'topsyturvy', 'bubble', 'defensecurl', 'ember', 'howl', 'thundershock', 'watergun', 'attract', 'confuseray', 'confusion', 'flash', 'growl', 'gust', 'kinesis', 'leer', 'mist', 'safeguard', 'smokescreen', 'supersonic', 'sweetkiss', 'tailwhip', 'vinewhip']) {
 			const move = this.modData('Moves', id);
 			const text = this.getDescs('Moves', id as ID, move);
 			move.desc = `${move.desc || text?.desc || ''} Timing priority +0.5 within its normal priority; not blocked as a priority move.`.trim();

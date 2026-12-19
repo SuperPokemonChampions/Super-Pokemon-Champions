@@ -1,4 +1,204 @@
+import { Dex } from '../../../sim/dex';
+import { CHAMPIONS_SECOND_ITEMS } from '../../../sim/teams';
+
+function championsStealItem(this: Battle, target: Pokemon, source: Pokemon, move: ActiveMove) {
+	if (!source.hp || source.volatiles['gem']) return;
+	const slots = target.removableItemSlots(source, (item, slot) => {
+		if (source.itemInSlot(slot)) return false;
+		return !!this.singleEvent('TakeItem', item, target.itemState, source, target, move, item);
+	});
+	if (!slots.length) return;
+	const slot = this.sample(slots);
+	const item = target.takeItem(source, slot);
+	if (!item) return;
+	const assign = () => source.setItem(item, target, move);
+	if (!source.withItemSlot(slot, assign)) {
+		target.withItemSlot(slot, () => target.setItem(item, source, move));
+		return;
+	}
+	this.add('-enditem', target, item, '[silent]', `[from] move: ${move.name}`, `[of] ${source}`);
+	this.add('-item', source, item, `[from] move: ${move.name}`, `[of] ${target}`);
+}
+
+function championsSwapItems(this: Battle, target: Pokemon, source: Pokemon, move: ActiveMove) {
+	const mine = source.removableItemSlots();
+	const theirs = target.removableItemSlots(source);
+	const slots = ([1, 2] as const).filter(slot => {
+		const myId = source.itemInSlot(slot);
+		const theirId = target.itemInSlot(slot);
+		if (!myId && !theirId) return false;
+		if ((myId && !mine.includes(slot)) || (theirId && !theirs.includes(slot))) return false;
+		const myItem = this.dex.items.getByID(myId);
+		const theirItem = this.dex.items.getByID(theirId);
+		return (!myId || !!this.singleEvent('TakeItem', myItem, source.itemState, target, source, move, myItem)) &&
+			(!theirId || !!this.singleEvent('TakeItem', theirItem, target.itemState, source, target, move, theirItem));
+	});
+	if (!slots.length) return false;
+	const slot = this.sample(slots);
+	const mineTaken = source.takeItem(source, slot);
+	const theirsTaken = target.takeItem(source, slot);
+	const setSlot = (pokemon: Pokemon, item: Item | false | undefined, from: Pokemon) => {
+		if (!item) return;
+		const assign = () => pokemon.setItem(item, from, move);
+		pokemon.withItemSlot(slot, assign);
+		this.add('-item', pokemon, item, `[from] move: ${move.name}`);
+	};
+	this.add('-activate', source, `move: ${move.name}`, `[of] ${target}`);
+	setSlot(source, theirsTaken, target);
+	setSlot(target, mineTaken, source);
+}
+
+function championsEatBerry(this: Battle, target: Pokemon, source: Pokemon, move: ActiveMove) {
+	if (!source.hp) return;
+	const slots = target.removableItemSlots(source, item => !!item.isBerry);
+	if (!slots.length) return;
+	const item = target.takeItem(source, this.sample(slots));
+	if (!item) return;
+	this.add('-enditem', target, item.name, '[from] stealeat', `[move] ${move.name}`, `[of] ${source}`);
+	if (this.singleEvent('Eat', item, this.initEffectState({id: item.id, target: source}), source, source, move)) {
+		this.runEvent('EatItem', source, source, move, item);
+	}
+	if (item.onEat) source.ateBerry = true;
+}
+
 export const Moves: import('../../../sim/dex-moves').ModdedMoveDataTable = {
+	thief: { inherit: true, onAfterHit: championsStealItem },
+	covet: { inherit: true, onAfterHit: championsStealItem },
+	trick: { inherit: true, onHit: championsSwapItems },
+	switcheroo: { inherit: true, onHit: championsSwapItems },
+	bugbite: { inherit: true, onHit: championsEatBerry },
+	pluck: { inherit: true, onHit: championsEatBerry },
+	poltergeist: {
+		inherit: true,
+		onTry(source, target) { return !!(target.item || target.item2); },
+		onTryHit(target) {
+			const ids = [target.item, target.item2].filter(Boolean);
+			this.add('-activate', target, 'move: Poltergeist', this.dex.items.getByID(this.sample(ids)).name);
+		},
+	},
+	fling: {
+		inherit: true,
+		onPrepareHit(target, source, move) {
+			if (source.ignoringItem(true)) return false;
+			const slots = source.removableItemSlots(source, item => !!item.fling);
+			if (!slots.length) return false;
+			const slot = this.sample(slots);
+			const prepare = Dex.moves.get('fling').onPrepareHit!;
+			if (typeof prepare !== 'function') return false;
+			const run = () => prepare.call(this, target, source, move);
+			const result = slot === 2 ? source.withSecondItem(run) : run();
+			if (source.volatiles.fling) source.volatiles.fling.itemSlot = slot;
+			return result;
+		},
+		condition: {
+			onUpdate(pokemon) {
+				const itemSlot = pokemon.volatiles.fling?.itemSlot;
+				const update = Dex.moves.get('fling').condition!.onUpdate!;
+				if (itemSlot === 2) pokemon.withSecondItem(() => update.call(this, pokemon));
+				else update.call(this, pokemon);
+			},
+		},
+	},
+	naturalgift: {
+		inherit: true,
+		onModifyType(move, pokemon) {
+			if (pokemon.ignoringItem()) return;
+			const berry = pokemon.item2 ? this.dex.items.getByID(pokemon.item2) : pokemon.getItem();
+			if (berry.naturalGift) move.type = berry.naturalGift.type;
+		},
+		onPrepareHit(target, pokemon, move) {
+			if (pokemon.ignoringItem()) return false;
+			const prepare = Dex.moves.get('naturalgift').onPrepareHit!;
+			if (typeof prepare !== 'function') return false;
+			const run = () => prepare.call(this, target, pokemon, move);
+			return pokemon.item2 && this.dex.items.getByID(pokemon.item2).naturalGift ? pokemon.withSecondItem(run) : run();
+		},
+	},
+	recycle: {
+		inherit: true,
+		onHit(pokemon, source, move) {
+			if (!pokemon.lastItem) return false;
+			const slot2 = CHAMPIONS_SECOND_ITEMS.has(pokemon.lastItem);
+			if (slot2 ? pokemon.item2 : pokemon.item) return false;
+			const item = pokemon.lastItem;
+			pokemon.lastItem = '';
+			this.add('-item', pokemon, this.dex.items.get(item), '[from] move: Recycle');
+			const set = () => pokemon.setItem(item, source, move);
+			if (slot2) pokemon.withSecondItem(set); else set();
+		},
+	},
+	teatime: {
+		inherit: true,
+		onHitField(target, source, move) {
+			const targets: Pokemon[] = [];
+			for (const pokemon of this.getAllActive()) {
+				if (this.runEvent('Invulnerability', pokemon, source, move) === false) {
+					this.add('-miss', source, pokemon);
+				} else if (this.runEvent('TryHit', pokemon, source, move) &&
+					(pokemon.getItem().isBerry || this.dex.items.getByID(pokemon.item2).isBerry)) {
+					targets.push(pokemon);
+				}
+			}
+			this.add('-fieldactivate', 'move: Teatime');
+			if (!targets.length) {
+				this.add('-fail', source, 'move: Teatime');
+				this.attrLastMove('[still]');
+				return this.NOT_FAIL;
+			}
+			for (const pokemon of targets) {
+				if (this.dex.items.getByID(pokemon.item2).isBerry) pokemon.withSecondItem(() => pokemon.eatItem(true));
+				else pokemon.eatItem(true);
+			}
+		},
+	},
+	bestow: {
+		inherit: true,
+		onHit(target, source, move) {
+			const slots = source.removableItemSlots(source, (item, slot) => {
+				if (target.itemInSlot(slot)) return false;
+				return !!this.singleEvent('TakeItem', item, source.itemState, target, source, move, item);
+			});
+			if (!slots.length) return false;
+			const slot = this.sample(slots);
+			const item = source.takeItem(source, slot);
+			if (!item) return false;
+			const assign = () => target.setItem(item, source, move);
+			if (!target.withItemSlot(slot, assign)) {
+				source.withItemSlot(slot, () => source.setItem(item, target, move));
+				return false;
+			}
+			this.add('-item', target, item, '[from] move: Bestow', `[of] ${source}`);
+		},
+	},
+	ancientpower: {
+		inherit: true, secondary: undefined,
+		onAfterMove(source) { if (source && this.randomChance(source.hasAbility('serenegrace') ? 20 : 10, 100)) this.boost({atk: 2, def: 2, spa: 2, spd: 2, spe: 2}, source); },
+		desc: 'Has a 10% chance to raise the user’s Attack, Defense, Special Attack, Special Defense, and Speed by 2 stages, even if blocked or missed.',
+		shortDesc: '10% chance to raise all stats by 2; can activate on a miss or block.',
+	},
+	ominouswind: {
+		inherit: true, secondary: undefined,
+		onAfterMove(source) { if (source && this.randomChance(source.hasAbility('serenegrace') ? 20 : 10, 100)) this.boost({atk: 2, def: 2, spa: 2, spd: 2, spe: 2}, source); },
+		desc: 'Has a 10% chance to raise the user’s Attack, Defense, Special Attack, Special Defense, and Speed by 2 stages, even if blocked or missed.',
+		shortDesc: '10% chance to raise all stats by 2; can activate on a miss or block.',
+	},
+	silverwind: {
+		inherit: true, secondary: undefined,
+		onAfterMove(source) { if (source && this.randomChance(source.hasAbility('serenegrace') ? 20 : 10, 100)) this.boost({atk: 2, def: 2, spa: 2, spd: 2, spe: 2}, source); },
+		desc: 'Has a 10% chance to raise the user’s Attack, Defense, Special Attack, Special Defense, and Speed by 2 stages, even if blocked or missed.',
+		shortDesc: '10% chance to raise all stats by 2; can activate on a miss or block.',
+	},
+	refresh: {
+		inherit: true, pp: 8, noPPBoosts: true,
+		onHit(pokemon) {
+			const healed = this.heal(pokemon.baseMaxhp * 3 / 10);
+			const cured = !['', 'slp', 'frz'].includes(pokemon.status) && pokemon.cureStatus();
+			if (!healed && !cured) return false;
+		},
+		desc: 'Restores 30% of the user’s maximum HP and cures its burn, paralysis, or poison.',
+		shortDesc: 'Restores 30% HP; cures burn, paralysis, or poison.',
+	},
+	submission: { inherit: true, basePower: 110 },
 	stealthrock: {
 		inherit: true,
 		condition: {
@@ -336,7 +536,13 @@ export const Moves: import('../../../sim/dex-moves').ModdedMoveDataTable = {
 			});
 		},
 	},
-	knockoff: { inherit: true, basePower: 65, basePowerCallback() { return 65; }, onBasePower: undefined },
+	knockoff: {
+		inherit: true, basePower: 65, basePowerCallback() { return 65; }, onBasePower: undefined,
+		onAfterHit(target, source) {
+			const item = target.takeItem(source);
+			if (item) this.add('-enditem', target, item.name, '[from] move: Knock Off', `[of] ${source}`);
+		},
+	},
 	lastrespects: {
 		inherit: true,
 		stallingMove: true,
@@ -980,6 +1186,10 @@ export const Moves: import('../../../sim/dex-moves').ModdedMoveDataTable = {
 	gust: {
 		inherit: true,
 		isNonstandard: "Past",
+		accuracy: true,
+		onHit(target) { target.clearBoosts(); this.add('-clearboost', target); },
+		desc: 'Cannot miss. Resets the target’s stat changes. Acts earlier within its priority.',
+		shortDesc: 'Cannot miss; resets target’s stat changes; acts earlier.',
 	},
 	happyhour: {
 		inherit: true,
@@ -1050,6 +1260,12 @@ export const Moves: import('../../../sim/dex-moves').ModdedMoveDataTable = {
 	incinerate: {
 		inherit: true,
 		isNonstandard: "Past",
+		onHit(target, source) {
+			const slots = target.removableItemSlots(source, item => !!(item.isBerry || item.isGem));
+			if (!slots.length) return;
+			const item = target.takeItem(source, this.sample(slots));
+			if (item) this.add('-enditem', target, item.name, '[from] move: Incinerate');
+		},
 	},
 	infernalparade: {
 		inherit: true,
@@ -1573,10 +1789,19 @@ export const Moves: import('../../../sim/dex-moves').ModdedMoveDataTable = {
 	strength: {
 		inherit: true,
 		isNonstandard: "Past",
+		onEffectiveness(typeMod, target, type) { if (type === 'Rock') return 1; },
+		desc: 'Super effective against Rock types.',
+		shortDesc: 'Super effective against Rock types.',
 	},
 	stuffcheeks: {
 		inherit: true,
 		onDisableMove: undefined, // no inherit
+		onTry(source) { return source.getItem().isBerry || !!this.dex.items.getByID(source.item2).isBerry; },
+		onHit(pokemon) {
+			if (!this.boost({def: 4})) return null;
+			if (this.dex.items.getByID(pokemon.item2).isBerry) pokemon.withSecondItem(() => pokemon.eatItem(true));
+			else pokemon.eatItem(true);
+		},
 		desc: "Fails if the user is not holding a Berry. The user eats its Berry and raises its Defense by 2 stages. This effect is not prevented by the Klutz or Unnerve Abilities, or the effects of Embargo or Magic Room.",
 		shortDesc: "Fails unless the user has a berry. User eats Berry, Def +2.",
 	},
@@ -1688,6 +1913,7 @@ export const Moves: import('../../../sim/dex-moves').ModdedMoveDataTable = {
 	twister: {
 		inherit: true,
 		isNonstandard: "Past",
+		basePower: 60,
 	},
 	vcreate: {
 		inherit: true,

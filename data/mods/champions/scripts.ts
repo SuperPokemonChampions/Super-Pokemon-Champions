@@ -1,6 +1,31 @@
 export const Scripts: ModdedBattleScriptsData = {
 	gen: 9,
 	init() {
+		const statUpdates: Record<string, Partial<StatsTable>> = {
+			articuno: {spa: 115}, articunogalar: {spd: 110, spe: 105}, zapdos: {spd: 110}, zapdosgalar: {spe: 120},
+			moltres: {spd: 105}, moltresgalar: {spa: 120}, dragonite: {def: 75}, dragonitemega: {def: 95},
+			raikou: {spe: 135}, entei: {def: 95, spa: 100}, suicune: {spa: 100, spe: 95},
+			tyranitar: {spa: 75}, tyranitarmega: {spa: 85, spd: 110}, salamence: {spa: 100, spe: 90},
+			salamencemega: {def: 110}, metagross: {spd: 70}, metagrossmega: {spd: 90},
+			regirock: {hp: 100}, regice: {hp: 100}, registeel: {hp: 100},
+			garchomp: {spa: 70, spd: 75}, garchompmega: {spa: 110, spd: 85}, garchompmegaz: {def: 75, spd: 75},
+			uxie: {spa: 95}, mesprit: {spa: 115, spd: 115}, azelf: {spe: 135}, hydreigon: {def: 80, spd: 80},
+			cobalion: {atk: 100, spa: 100}, terrakion: {def: 100, spd: 100}, virizion: {atk: 100, spa: 100},
+			tornadus: {atk: 125, spa: 135}, tornadustherian: {atk: 110, spa: 120},
+			thundurus: {atk: 125, spa: 135}, thundurustherian: {spe: 121}, landorus: {atk: 135, spa: 125}, landorustherian: {spa: 125},
+			goodra: {spe: 60}, goodrahisui: {spd: 140, spe: 50}, kommoo: {def: 115, spd: 95},
+			tapukoko: {atk: 125, spa: 105}, tapulele: {def: 85, spd: 125}, tapubulu: {def: 125, spd: 105}, tapufini: {spa: 115},
+			dragapult: {def: 65, spd: 65}, regieleki: {atk: 110, spa: 110}, regidrago: {atk: 110, spa: 110},
+			glastrier: {spe: 50}, spectrier: {spe: 150}, enamorus: {spa: 145, spd: 90}, enamorustherian: {def: 120, spa: 145},
+			baxcalibur: {spd: 76, spe: 77}, baxcaliburmega: {spd: 91, spe: 77}, wochien: {hp: 105}, chienpao: {atk: 140},
+			tinglu: {atk: 120, def: 135}, chiyu: {spa: 145, spe: 110}, archaludon: {spd: 55, spe: 75},
+		};
+		for (const [id, stats] of Object.entries(statUpdates)) {
+			const species = this.modData('Pokedex', id);
+			species.baseStats = {...species.baseStats, ...stats};
+		}
+		const zapdos = this.modData('Pokedex', 'zapdos');
+		zapdos.abilities = {...zapdos.abilities, 1: 'Lightning Rod'};
 		for (const id in this.data.Pokedex) {
 			const species = this.data.Pokedex[id];
 			if (species.tags?.includes('Paradox') || ['Protosynthesis', 'Quark Drive'].includes(species.abilities?.[0] || '') || ['koraidon', 'miraidon'].includes(id)) {
@@ -95,8 +120,8 @@ export const Scripts: ModdedBattleScriptsData = {
 			move.desc = 'Traps and damages the target for 2–3 turns.';
 			move.shortDesc = 'Traps and damages the target for 2–3 turns.';
 		}
-		this.modData('Moves', 'infestation').desc = 'Traps the target for 2–3 turns, dealing 1/12 of its maximum HP each turn.';
-		this.modData('Moves', 'infestation').shortDesc = 'Traps for 2–3 turns; deals 1/12 max HP per turn.';
+		this.modData('Moves', 'infestation').desc = 'Traps the target for 2–3 turns, dealing 1/12 of its maximum HP each turn, or 1/6 with Binding Band.';
+		this.modData('Moves', 'infestation').shortDesc = 'Traps for 2–3 turns; 1/12 max HP, 1/6 with Binding Band.';
 		for (const id of ['block', 'meanlook']) {
 			const move = this.modData('Moves', id);
 			move.desc = 'Prevents the target from switching for 4 turns while the user remains active.';
@@ -235,7 +260,7 @@ export const Scripts: ModdedBattleScriptsData = {
 			if (learnset) learnset.moonblast = ['9M'];
 		}
 
-		for (const id of ['aquaring', 'courtchange', 'curse', 'destinybond', 'disable', 'encore', 'glare', 'gravity', 'guardswap', 'haze', 'memento', 'minimize', 'magicroom', 'psychup', 'psychicterrain', 'quash', 'raindance', 'reflect', 'skillswap', 'speedswap', 'spite', 'torment', 'topsyturvy', 'bubble', 'defensecurl', 'ember', 'howl', 'thundershock', 'watergun', 'attract', 'confuseray', 'confusion', 'flash', 'growl', 'gust', 'kinesis', 'leer', 'mist', 'safeguard', 'smokescreen', 'supersonic', 'sweetkiss', 'tailwhip', 'vinewhip']) {
+		for (const id of ['aquaring', 'courtchange', 'curse', 'destinybond', 'disable', 'encore', 'glare', 'gravity', 'guardswap', 'haze', 'memento', 'minimize', 'magicroom', 'psychup', 'psychicterrain', 'quash', 'raindance', 'reflect', 'skillswap', 'speedswap', 'spite', 'torment', 'topsyturvy', 'bubble', 'defensecurl', 'ember', 'howl', 'thundershock', 'watergun', 'attract', 'confuseray', 'confusion', 'flash', 'growl', 'gust', 'healblock', 'kinesis', 'leer', 'mist', 'safeguard', 'smokescreen', 'supersonic', 'sweetkiss', 'tailwhip', 'vinewhip']) {
 			const move = this.modData('Moves', id);
 			const text = this.getDescs('Moves', id as ID, move);
 			move.desc = `${move.desc || text?.desc || ''} Timing priority +0.5 within its normal priority; not blocked as a priority move.`.trim();

@@ -62,6 +62,29 @@ function championsEatBerry(this: Battle, target: Pokemon, source: Pokemon, move:
 }
 
 export const Moves: import('../../../sim/dex-moves').ModdedMoveDataTable = {
+	firefang: { inherit: true, basePower: 70 },
+	icefang: { inherit: true, basePower: 70 },
+	thunderfang: { inherit: true, basePower: 70 },
+	healblock: {
+		inherit: true,
+		desc: 'Prevents the target from healing for 5 turns. Goes before moves of the same priority.',
+		shortDesc: 'Blocks healing for 5 turns; acts earlier within priority.',
+	},
+	focusenergy: {
+		inherit: true, volatileStatus: undefined,
+		onHit(pokemon) {
+			pokemon.addVolatile('focusenergy');
+			let cleared = false;
+			for (const stat of Object.keys(pokemon.boosts) as BoostID[]) {
+				if (pokemon.boosts[stat] < 0) { pokemon.boosts[stat] = 0; cleared = true; }
+			}
+			if (cleared) this.add('-clearnegativeboost', pokemon);
+			this.boost({accuracy: 1}, pokemon);
+			pokemon.addVolatile('focusenergynext');
+		},
+		desc: 'Raises critical-hit rate by 2 stages, removes negative stat changes, raises accuracy by 1 stage, and makes the next move act before moves of the same priority.',
+		shortDesc: '+2 critical-hit rate; clears negative stages; +1 accuracy; next move acts earlier.',
+	},
 	thief: { inherit: true, onAfterHit: championsStealItem },
 	covet: { inherit: true, onAfterHit: championsStealItem },
 	trick: { inherit: true, onHit: championsSwapItems },
@@ -191,12 +214,12 @@ export const Moves: import('../../../sim/dex-moves').ModdedMoveDataTable = {
 	refresh: {
 		inherit: true, pp: 8, noPPBoosts: true,
 		onHit(pokemon) {
-			const healed = this.heal(pokemon.baseMaxhp * 3 / 10);
+			const healed = this.heal(pokemon.baseMaxhp / 5);
 			const cured = !['', 'slp', 'frz'].includes(pokemon.status) && pokemon.cureStatus();
 			if (!healed && !cured) return false;
 		},
-		desc: 'Restores 30% of the user’s maximum HP and cures its burn, paralysis, or poison.',
-		shortDesc: 'Restores 30% HP; cures burn, paralysis, or poison.',
+		desc: 'Restores 20% of the user’s maximum HP and cures its burn, paralysis, or poison.',
+		shortDesc: 'Restores 20% HP; cures burn, paralysis, or poison.',
 	},
 	submission: { inherit: true, basePower: 110 },
 	stealthrock: {

@@ -44,7 +44,26 @@ export const Rulesets: import('../sim/dex-formats').FormatDataTable = {
 				return ['Eternatus-Eternamax cannot have teammates.'];
 			}
 		},
+		onTeamPreview() {
+			for (const pokemon of this.getAllPokemon()) {
+				const names = [pokemon.itemInSlot(1), pokemon.itemInSlot(2)].filter(id => ['choicescarf', 'masterbelt', 'shinepowder', 'standardite'].includes(id)).map(id => this.dex.items.getByID(id).name);
+				if (names.length) this.add('-message', `${pokemon.side.name}'s ${pokemon.species.name} is holding ${names.join(' and ')}.`);
+			}
+		},
 		// Heal on switch
+		onSwitchIn(pokemon) {
+			pokemon.m.championsRevealedItems = '';
+			const names = [pokemon.itemInSlot(1), pokemon.itemInSlot(2)].filter(id => ['choicescarf', 'masterbelt', 'shinepowder', 'standardite'].includes(id)).map(id => this.dex.items.getByID(id).name);
+			if (names.length) this.add('-message', `${pokemon.illusion?.name || pokemon.name} is holding ${names.join(' and ')}.`);
+			pokemon.m.championsRevealedItems = names.join('|');
+		},
+		onUpdate(pokemon) {
+			if (!pokemon.isStarted) return;
+			const names = [pokemon.itemInSlot(1), pokemon.itemInSlot(2)].filter(id => ['choicescarf', 'masterbelt', 'shinepowder', 'standardite'].includes(id)).map(id => this.dex.items.getByID(id).name);
+			const current = names.join('|');
+			if (current && current !== pokemon.m.championsRevealedItems) this.add('-message', `${pokemon.illusion?.name || pokemon.name} is holding ${names.join(' and ')}.`);
+			pokemon.m.championsRevealedItems = current;
+		},
 		onSwitchOut(pokemon) {
 			if (!pokemon.hasAbility('Regenerator')) {
 				const healed = this.heal(pokemon.maxhp / 12, pokemon, pokemon, undefined, true);
@@ -66,16 +85,18 @@ export const Rulesets: import('../sim/dex-formats').FormatDataTable = {
 		// Detect stuff
 		onFractionalPriority(priority, source, target, move) {
 			if (source.shouldPriority) return priority + 0.75;
+			if (source.volatiles['focusenergynext'] && move?.id !== 'focusenergy') return priority + 0.5;
 			if (move && [
 				'aquaring', 'courtchange', 'curse', 'destinybond', 'disable', 'encore', 'glare', 'gravity',
 				'guardswap', 'haze', 'memento', 'minimize', 'magicroom', 'psychup', 'psychicterrain', 'quash', 'raindance', 'reflect', 'skillswap', 'speedswap', 'spite', 'torment', 'topsyturvy', 'bubble', 'defensecurl', 'ember',
 				'howl', 'thundershock', 'watergun', 'attract', 'confuseray', 'confusion', 'flash', 'growl',
-				'gust', 'kinesis', 'leer', 'mist', 'safeguard', 'smokescreen', 'supersonic', 'sweetkiss', 'tailwhip', 'vinewhip',
+				'gust', 'healblock', 'kinesis', 'leer', 'mist', 'safeguard', 'smokescreen', 'supersonic', 'sweetkiss', 'tailwhip', 'vinewhip',
 			].includes(move.id)) priority += 0.5;
 			return priority;
 		},
 		onAfterMove(source, target, move) {
 			if (source.shouldPriority) source.shouldPriority = undefined;
+			if (move.id !== 'focusenergy') source.removeVolatile('focusenergynext');
 			for (const foe of source.side.foe.activeTeam()) foe?.removeVolatile('destinybond');
 			if ([
 				'earthquake', 'bulldoze', 'magnitude', 'surf', 'sparklingaria', 'discharge', 'paraboliccharge',

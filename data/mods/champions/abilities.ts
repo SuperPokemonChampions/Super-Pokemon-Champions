@@ -17,6 +17,36 @@ function stealHeldItem(this: Battle, owner: Pokemon, receiver: Pokemon, ability:
 }
 
 export const Abilities: import('../../../sim/dex-abilities').ModdedAbilityDataTable = {
+	adaptability: {
+		inherit: true,
+		onModifySTAB(stab, source, target, move) {
+			if (move.forceSTAB || source.hasType(move.type)) return stab === 2 ? 2.1 : 1.6;
+		},
+		desc: 'Increases the same-type attack bonus to 1.6×.',
+		shortDesc: 'This Pokémon’s same-type attack bonus is 1.6×.',
+	},
+	beadsofruin: {
+		inherit: true,
+		onAnyModifySpD(spd, target, source, move) {
+			const holder = this.effectState.target;
+			if (target.hasAbility('Beads of Ruin')) return;
+			if (!move.ruinedSpD?.hasAbility('Beads of Ruin')) move.ruinedSpD = holder;
+			if (move.ruinedSpD === holder) return this.chainModify(0.9);
+		},
+		desc: 'Multiplies other Pokémon’s Special Defense by 0.9.',
+		shortDesc: 'Other Pokémon’s Special Defense is 0.9×.',
+	},
+	swordofruin: {
+		inherit: true,
+		onAnyModifyDef(def, target, source, move) {
+			const holder = this.effectState.target;
+			if (target.hasAbility('Sword of Ruin')) return;
+			if (!move.ruinedDef?.hasAbility('Sword of Ruin')) move.ruinedDef = holder;
+			if (move.ruinedDef === holder) return this.chainModify(0.9);
+		},
+		desc: 'Multiplies other Pokémon’s Defense by 0.9.',
+		shortDesc: 'Other Pokémon’s Defense is 0.9×.',
+	},
 	frisk: {
 		inherit: true,
 		onStart(pokemon) {

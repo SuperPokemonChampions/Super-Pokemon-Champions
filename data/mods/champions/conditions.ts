@@ -1,4 +1,13 @@
 export const Conditions: import('../../../sim/dex-conditions').ModdedConditionDataTable = {
+	sandstorm: {
+		inherit: true,
+		onWeather(target) { if (!target.hasMove('sandstorm')) this.damage(target.baseMaxhp / 12); },
+	},
+	hail: {
+		inherit: true,
+		onWeather(target) { if (!target.hasMove('hail') && !target.hasMove('snowscape')) this.damage(target.baseMaxhp / 8); },
+	},
+	focusenergynext: { name: 'focusenergynext', noCopy: true },
 	primordialsea: { inherit: true, duration: 5 },
 	desolateland: { inherit: true, duration: 5 },
 	deltastream: { inherit: true, duration: 5 },
@@ -45,7 +54,7 @@ export const Conditions: import('../../../sim/dex-conditions').ModdedConditionDa
 		},
 		onStart(pokemon, source) {
 			this.add('-activate', pokemon, 'move: ' + this.effectState.sourceEffect, `[of] ${source}`);
-			this.effectState.boundDivisor = this.effectState.sourceEffect.id === 'infestation' ? 12 : source.hasItem('bindingband') ? 6 : 8;
+			this.effectState.boundDivisor = this.effectState.sourceEffect.id === 'infestation' ? (source.hasItem('bindingband') ? 6 : 12) : source.hasItem('bindingband') ? 6 : 8;
 		},
 	},
 	deepfog: {

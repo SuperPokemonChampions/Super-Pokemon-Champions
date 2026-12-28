@@ -1,4 +1,15 @@
 export const Items: import('../../../sim/dex-items').ModdedItemDataTable = {
+	combobelt: {
+		name: 'Combo Belt', spritenum: 132,
+		onModifyAtk(atk, pokemon) {
+			if (pokemon.set.evs?.atk === 0 && pokemon.set.evs?.spa === 32) return this.chainModify(1.3);
+		},
+		onModifySpA(spa, pokemon) {
+			if (pokemon.set.evs?.spa === 0 && pokemon.set.evs?.atk === 32) return this.chainModify(1.3);
+		},
+		desc: 'If one offensive stat has 32 EVs and the other has 0, boosts the 0 EV offensive stat by 30%.',
+		shortDesc: 'Boosts 0 EV offense by 30% if the other offense has 32 EVs.',
+	},
 	standardite: {
 		name: 'Standardite', spritenum: 130,
 		onTakeItem() { return false; },

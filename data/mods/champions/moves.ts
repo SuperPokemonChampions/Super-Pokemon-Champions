@@ -508,7 +508,7 @@ export const Moves: import('../../../sim/dex-moves').ModdedMoveDataTable = {
 	glare: { inherit: true, desc: "Goes before moves of the same priority.", shortDesc: "Goes before moves of the same priority." },
 	gravity: { inherit: true, desc: "Goes before moves of the same priority.", shortDesc: "Goes before moves of the same priority." },
 	guardswap: { inherit: true, desc: "Goes before moves of the same priority.", shortDesc: "Goes before moves of the same priority." },
-	haze: { inherit: true, desc: "Goes before moves of the same priority.", shortDesc: "Goes before moves of the same priority." },
+	haze: { inherit: true, desc: "Resets the stat changes of all active Pokémon to zero.", shortDesc: "Resets all active Pokémon's stat changes." },
 	heatwave: {
 		inherit: true, accuracy: 95, secondary: undefined,
 		desc: "Has 95% accuracy and no secondary effect.", shortDesc: "95% accurate; no secondary effect.",

@@ -69,6 +69,18 @@ describe('Champions balance and weather update', () => {
 		assert.equal(p.moveSlots[0].maxpp, 8);
 		b.destroy();
 	});
+	it('Haze describes and clears stat changes on all active Pokémon', () => {
+		const haze = dex.moves.get('haze');
+		assert.match(haze.desc, /stat changes of all active Pokémon/i);
+		assert.match(haze.shortDesc, /stat changes/i);
+		const b = make({moves:['haze']});
+		b.p1.active[0].boosts.atk = 2;
+		b.p2.active[0].boosts.def = -2;
+		b.makeChoices('move 1', 'move 1');
+		assert.equal(b.p1.active[0].boosts.atk, 0);
+		assert.equal(b.p2.active[0].boosts.def, 0);
+		b.destroy();
+	});
 	it('Focus Energy clears negative stages, raises accuracy and prioritizes the next move', () => {
 		const b = make({moves:['focusenergy','splash']}, {species:'Deoxys-Speed', moves:['splash']});
 		const p = b.p1.active[0]; b.boost({atk:-2, accuracy:-3, def:2}, p);

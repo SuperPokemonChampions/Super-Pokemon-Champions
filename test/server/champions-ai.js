@@ -68,7 +68,8 @@ describe('Champions single-player battle', function () {
 			assert.equal(Teams.unpack(options.botTeam).length, 6);
 			const dex = Dex.forFormat('superchampionssingles6v6');
 			const {championsTeamBST} = require('../../dist/sim/champions-bst');
-			assert(championsTeamBST(dex, Teams.unpack(options.botTeam)) >= 1600);
+			assert(championsTeamBST(dex, Teams.unpack(options.botTeam)) >= 2600);
+			assert(championsTeamBST(dex, Teams.unpack(options.botTeam)) <= 2700);
 			for (const set of Teams.unpack(options.botTeam)) {
 				const species = dex.species.get(set.species);
 				const category = species.baseStats.atk >= species.baseStats.spa ? 'Physical' : 'Special';
@@ -81,15 +82,31 @@ describe('Champions single-player battle', function () {
 			assert(room?.battle);
 			room.destroy(); room = null;
 			user.battleSettings.team = team;
-			await assert.rejects(command.call(context, 'superchampionssingles6v6,' + team, null, user, user.connections[0]), /at least 1,600/);
-			const chosenTeam = Teams.pack(Teams.import([...Array(4).fill(packedSets[0]), ...packedSets.slice(1, 3)].join('\n\n')));
+			await assert.rejects(command.call(context, 'superchampionssingles6v6,' + team, null, user, user.connections[0]), /at least 2,600/);
+			const chosenTeam = Teams.pack(Teams.import(['Pikachu', 'Pikachu', 'Pikachu', 'Mewtwo', 'Lugia', 'Arceus']
+				.map(name => `${name}\nAbility: ${dex.species.get(name).abilities[0]}\nLevel: 50\n- Quick Attack`).join('\n\n')));
+			assert.equal(championsTeamBST(dex, Teams.unpack(chosenTeam)), 2600);
 			user.battleSettings.team = team;
 			await command.call(context, 'superchampionssingles6v6,' + chosenTeam, null, user, user.connections[0]);
-			assert.equal(Teams.unpack(options.botTeam)[0].species, 'Mew');
+			assert.equal(Teams.unpack(options.botTeam)[0].species, 'Pikachu');
 			room = Rooms.get('battle-superchampionssingles6v6-' + Rooms.global.lastBattle);
 			assert(room?.battle);
 		} finally {
 			Rooms.createBattle = original;
+		}
+	});
+	it('reliably generates legal random teams between 2,600 and 2,700 adjusted BST', function () {
+		this.timeout(90000);
+		const {randomTeam} = require('../../dist/server/chat-plugins/champions-ai');
+		const {championsTeamBST} = require('../../dist/sim/champions-bst');
+		const {TeamValidator} = require('../../dist/sim/team-validator');
+		const format = 'superchampionssingles6v6';
+		const dex = Dex.forFormat(format);
+		for (let i = 0; i < 10; i++) {
+			const team = Teams.unpack(randomTeam(format));
+			const bst = championsTeamBST(dex, team);
+			assert(bst >= 2600 && bst <= 2700, `Team BST: ${bst}`);
+			assert.equal(new TeamValidator(format).validateTeam(team), null);
 		}
 	});
 	it('makes choices for both active Pokémon in a doubles battle', async () => {

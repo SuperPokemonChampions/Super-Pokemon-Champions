@@ -2,7 +2,7 @@ import type { ModdedDex } from './dex';
 import type { PokemonSet } from './teams';
 
 /** Champions team totals use the stronger offensive stat and certain transformed forms. */
-export function championsTeamBST(dex: ModdedDex, team: PokemonSet[]): number {
+export function championsTeamBST(dex: ModdedDex, team: Pick<PokemonSet, 'species' | 'ability' | 'moves'>[]): number {
 	return team.reduce((total, set) => {
 		const species = dex.species.get(set.species);
 		const counted = species.baseSpecies === 'Rayquaza' && set.moves.some(move => dex.moves.get(move).id === 'dragonascent') ?

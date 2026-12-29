@@ -90,6 +90,15 @@ describe('Champions balance and weather update', () => {
 		assert.match(b.log.slice(start).filter(line => line.startsWith('|move|'))[0], /p1a:.*Confide/);
 		b.destroy();
 	});
+	it('uses Hail before a faster Pokémon at the same normal priority', () => {
+		assert.match(dex.moves.get('hail').shortDesc, /\+0\.5/);
+		assert.equal(dex.moves.get('hail').priority, 0);
+		const b = make({moves:['hail']}, {species:'Deoxys-Speed', moves:['splash']});
+		const start = b.log.length;
+		b.makeChoices('move 1', 'move 1');
+		assert.match(b.log.slice(start).filter(line => line.startsWith('|move|'))[0], /p1a:.*Hail/);
+		b.destroy();
+	});
 	it('gives Low Kick 16 PP and a 10% flinch chance and allows Psychic Fangs on Zoroark', () => {
 		const move = dex.moves.get('lowkick');
 		assert.equal(move.pp, 16);

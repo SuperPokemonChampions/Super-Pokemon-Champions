@@ -260,7 +260,7 @@ export const Scripts: ModdedBattleScriptsData = {
 			if (learnset) learnset.moonblast = ['9M'];
 		}
 
-		for (const id of ['aquaring', 'courtchange', 'curse', 'destinybond', 'disable', 'encore', 'glare', 'gravity', 'guardswap', 'haze', 'memento', 'minimize', 'magicroom', 'psychup', 'psychicterrain', 'quash', 'raindance', 'reflect', 'skillswap', 'speedswap', 'spite', 'torment', 'topsyturvy', 'bubble', 'defensecurl', 'ember', 'howl', 'thundershock', 'watergun', 'attract', 'confuseray', 'confusion', 'confide', 'flash', 'growl', 'gust', 'healblock', 'kinesis', 'leer', 'mist', 'safeguard', 'smokescreen', 'supersonic', 'sweetkiss', 'tailwhip', 'vinewhip']) {
+		for (const id of ['aquaring', 'courtchange', 'curse', 'destinybond', 'disable', 'encore', 'glare', 'gravity', 'guardswap', 'hail', 'haze', 'memento', 'minimize', 'magicroom', 'psychup', 'psychicterrain', 'quash', 'raindance', 'reflect', 'skillswap', 'speedswap', 'spite', 'torment', 'topsyturvy', 'bubble', 'defensecurl', 'ember', 'howl', 'thundershock', 'watergun', 'attract', 'confuseray', 'confusion', 'confide', 'flash', 'growl', 'gust', 'healblock', 'kinesis', 'leer', 'mist', 'safeguard', 'smokescreen', 'supersonic', 'sweetkiss', 'tailwhip', 'vinewhip']) {
 			const move = this.modData('Moves', id);
 			const text = this.getDescs('Moves', id as ID, move);
 			move.desc = `${move.desc || text?.desc || ''} Timing priority +0.5 within its normal priority; not blocked as a priority move.`.trim();

@@ -1,18 +1,29 @@
 import { Teams, CHAMPIONS_SECOND_ITEMS } from '../../sim/teams';
 import { TeamValidator } from '../../sim/team-validator';
 import { championsTeamBST } from '../../sim/champions-bst';
+import type { PokemonSet } from '../../sim/teams';
 
-function randomTeam(formatid: string): string {
+export function randomTeam(formatid: string): string {
 	const dex = Dex.forFormat(formatid);
 	const validator = new TeamValidator(formatid);
 	const species = dex.species.all().filter(pokemon => (
 		pokemon.exists && !pokemon.isNonstandard && !pokemon.battleOnly && !pokemon.isMega && pokemon.abilities['0']
-	));
+	)).map(pokemon => ({
+		pokemon,
+		bst: championsTeamBST(dex, [{species: pokemon.name, ability: pokemon.abilities['0'], moves: []}]),
+	})).filter(entry => entry.bst >= 390 && entry.bst <= 500);
 	for (let attempt = 0; attempt < 150; attempt++) {
 		const pool = species.slice();
-		const team = [];
+		const team: PokemonSet[] = [];
 		while (team.length < 6 && pool.length) {
-			const pokemon = pool.splice(Math.floor(Math.random() * pool.length), 1)[0];
+			const current = championsTeamBST(dex, team);
+			const remaining = 5 - team.length;
+			const eligible = pool.filter(entry => current + entry.bst + remaining * 500 >= 2600 &&
+				current + entry.bst + remaining * 390 <= 2700);
+			if (!eligible.length) break;
+			const selected = eligible[Math.floor(Math.random() * eligible.length)];
+			pool.splice(pool.indexOf(selected), 1);
+			const pokemon = selected.pokemon;
 			const candidates = [...new Set(dex.species.getFullLearnset(pokemon.id).flatMap(entry => Object.keys(entry.learnset || {})))];
 			const moves: string[] = [];
 			const preferred = pokemon.baseStats.atk >= pokemon.baseStats.spa ? 'Physical' : 'Special';
@@ -42,7 +53,8 @@ function randomTeam(formatid: string): string {
 				ivs: {hp: 31, atk: 31, def: 31, spa: 31, spd: 31, spe: 31},
 			});
 		}
-		if (championsTeamBST(dex, team) >= 1600 && !validator.validateTeam(team)) return Teams.pack(team);
+		const bst = championsTeamBST(dex, team);
+		if (team.length === 6 && bst >= 2600 && bst <= 2700 && !validator.validateTeam(team)) return Teams.pack(team);
 	}
 	throw new Error('Could not generate a legal team for this format.');
 }
@@ -68,7 +80,7 @@ export const commands: Chat.ChatCommands = {
 		const problems = new TeamValidator(formatid).validateTeam(unpacked);
 		if (problems) return this.popupReply(`The bot's team is invalid:\n- ${problems.join('\n- ')}`);
 		const bst = championsTeamBST(Dex.forFormat(formatid), unpacked);
-		if (bst < 1600) return this.popupReply(`The bot's adjusted team BST must be at least 1,600 (currently ${bst}).`);
+		if (bst < 2600) return this.popupReply(`The bot's adjusted team BST must be at least 2,600 (currently ${bst}).`);
 		botTeam = Teams.pack(unpacked);
 		Rooms.createBattle({format: formatid, players: [{user, team: ready.settings.team}], botTeam, isBestOfSubBattle: true});
 	},

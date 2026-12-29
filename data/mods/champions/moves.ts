@@ -861,6 +861,12 @@ export const Moves: import('../../../sim/dex-moves').ModdedMoveDataTable = {
 		inherit: true,
 		isNonstandard: "Past",
 	},
+	lowkick: {
+		inherit: true, pp: 16, noPPBoosts: true,
+		secondary: { chance: 10, volatileStatus: 'flinch' },
+		desc: "Power depends on the target's weight. Has a 10% chance to make the target flinch.",
+		shortDesc: "Power depends on target's weight. 10% flinch chance.",
+	},
 	confusion: {
 		inherit: true,
 		isNonstandard: "Past",

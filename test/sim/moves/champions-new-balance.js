@@ -81,6 +81,27 @@ describe('Champions balance and weather update', () => {
 		assert.equal(b.p2.active[0].boosts.def, 0);
 		b.destroy();
 	});
+	it('uses Confide before a faster Pokémon at the same normal priority', () => {
+		assert.match(dex.moves.get('confide').shortDesc, /\+0\.5/);
+		assert.equal(dex.moves.get('confide').priority, 0);
+		const b = make({moves:['confide']}, {species:'Deoxys-Speed', moves:['splash']});
+		const start = b.log.length;
+		b.makeChoices('move 1', 'move 1');
+		assert.match(b.log.slice(start).filter(line => line.startsWith('|move|'))[0], /p1a:.*Confide/);
+		b.destroy();
+	});
+	it('gives Low Kick 16 PP and a 10% flinch chance and allows Psychic Fangs on Zoroark', () => {
+		const move = dex.moves.get('lowkick');
+		assert.equal(move.pp, 16);
+		assert.equal(move.secondary.chance, 10);
+		assert.equal(move.secondary.volatileStatus, 'flinch');
+		const validator = TeamValidator.get('superchampionssingles6v6');
+		const problems = validator.validateSet({species:'Zoroark', name:'Zoroark', ability:'Illusion', moves:['Psychic Fangs'], level:50}, {}) || [];
+		assert(!problems.some(problem => /psychic fangs/i.test(problem)), problems.join('\n'));
+		const b = make({moves:['lowkick']});
+		assert.equal(b.p1.active[0].moveSlots[0].maxpp, 16);
+		b.destroy();
+	});
 	it('Focus Energy clears negative stages, raises accuracy and prioritizes the next move', () => {
 		const b = make({moves:['focusenergy','splash']}, {species:'Deoxys-Speed', moves:['splash']});
 		const p = b.p1.active[0]; b.boost({atk:-2, accuracy:-3, def:2}, p);

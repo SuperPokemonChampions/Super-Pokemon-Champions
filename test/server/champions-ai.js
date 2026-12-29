@@ -67,6 +67,8 @@ describe('Champions single-player battle', function () {
 			assert(options?.botTeam);
 			assert.equal(Teams.unpack(options.botTeam).length, 6);
 			const dex = Dex.forFormat('superchampionssingles6v6');
+			const {championsTeamBST} = require('../../dist/sim/champions-bst');
+			assert(championsTeamBST(dex, Teams.unpack(options.botTeam)) >= 1600);
 			for (const set of Teams.unpack(options.botTeam)) {
 				const species = dex.species.get(set.species);
 				const category = species.baseStats.atk >= species.baseStats.spa ? 'Physical' : 'Special';
@@ -79,7 +81,10 @@ describe('Champions single-player battle', function () {
 			assert(room?.battle);
 			room.destroy(); room = null;
 			user.battleSettings.team = team;
-			await command.call(context, 'superchampionssingles6v6,' + team, null, user, user.connections[0]);
+			await assert.rejects(command.call(context, 'superchampionssingles6v6,' + team, null, user, user.connections[0]), /at least 1,600/);
+			const chosenTeam = Teams.pack(Teams.import([...Array(4).fill(packedSets[0]), ...packedSets.slice(1, 3)].join('\n\n')));
+			user.battleSettings.team = team;
+			await command.call(context, 'superchampionssingles6v6,' + chosenTeam, null, user, user.connections[0]);
 			assert.equal(Teams.unpack(options.botTeam)[0].species, 'Mew');
 			room = Rooms.get('battle-superchampionssingles6v6-' + Rooms.global.lastBattle);
 			assert(room?.battle);

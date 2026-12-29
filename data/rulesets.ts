@@ -1,6 +1,7 @@
 // Note: These are the rules that formats use
 
 import type { Learnset } from "../sim/dex-species";
+import { championsTeamBST } from '../sim/champions-bst';
 
 const AURA_SPHERE_EXCEPTIONS = new Set([
 	'aerodactyl', 'alakazam', 'mukalola', 'exeggutoralola', 'amoonguss', 'bewear', 'blacephalon',
@@ -89,7 +90,7 @@ export const Rulesets: import('../sim/dex-formats').FormatDataTable = {
 			if (move && [
 				'aquaring', 'courtchange', 'curse', 'destinybond', 'disable', 'encore', 'glare', 'gravity',
 				'guardswap', 'haze', 'memento', 'minimize', 'magicroom', 'psychup', 'psychicterrain', 'quash', 'raindance', 'reflect', 'skillswap', 'speedswap', 'spite', 'torment', 'topsyturvy', 'bubble', 'defensecurl', 'ember',
-				'howl', 'thundershock', 'watergun', 'attract', 'confuseray', 'confusion', 'flash', 'growl',
+				'howl', 'thundershock', 'watergun', 'attract', 'confuseray', 'confusion', 'confide', 'flash', 'growl',
 				'gust', 'healblock', 'kinesis', 'leer', 'mist', 'safeguard', 'smokescreen', 'supersonic', 'sweetkiss', 'tailwhip', 'vinewhip',
 			].includes(move.id)) priority += 0.5;
 			return priority;
@@ -159,20 +160,15 @@ export const Rulesets: import('../sim/dex-formats').FormatDataTable = {
 			if (hasBoss) return;
 			if (team.length !== 6) return ['Singles 6v6 teams must have exactly 6 Pokémon.'];
 			let levelTotal = 0;
-			let bstTotal = 0;
 			for (const set of team) {
 				const species = this.dex.species.get(set.species);
-				const bstSpecies = species.baseSpecies === 'Rayquaza' && set.moves.some(move => this.dex.moves.get(move).id === 'dragonascent') ? this.dex.species.get('Rayquaza-Mega') : species.baseSpecies === 'Palafin' && this.dex.abilities.get(set.ability).id === 'zerotohero' ?
-					this.dex.species.get('Palafin-Hero') :
-					species.baseSpecies === 'Zygarde' && this.dex.abilities.get(set.ability).id === 'powerconstruct' ? this.dex.species.get('Zygarde-Complete') : species;
 				const level = set.level || 50;
 				if (!Number.isInteger(level) || level < 45 || level > 55) return [`${species.name} must be an integer level between 45 and 55.`];
 				levelTotal += level;
-				const bst = Object.values(bstSpecies.baseStats).reduce((sum, stat) => sum + stat, 0) - Math.min(bstSpecies.baseStats.atk, bstSpecies.baseStats.spa);
-				bstTotal += ['Slaking', 'Regigigas', 'Archeops'].includes(species.baseSpecies) ? bst / 2 : bst;
 			}
+			const bstTotal = championsTeamBST(this.dex, team);
 			if (levelTotal > 300) return [`The team's combined levels cannot exceed 300 (currently ${levelTotal}).`];
-			if (bstTotal > 2600) return [`The team's adjusted base stat total cannot exceed 2,600 (currently ${bstTotal}).`];
+			if (bstTotal > 2700) return [`The team's adjusted base stat total cannot exceed 2,700 (currently ${bstTotal}).`];
 		},
 		onValidateSet(set) {
 			const species = this.dex.species.get(set.species);
@@ -194,7 +190,7 @@ export const Rulesets: import('../sim/dex-formats').FormatDataTable = {
 			return problems;
 		},
 		onBegin() {
-			this.add('rule', 'Singles 6v6: Levels 45–55; combined levels ≤ 300; adjusted team BST ≤ 2,600; lower offensive stat ignored.');
+			this.add('rule', 'Singles 6v6: Levels 45–55; combined levels ≤ 300; adjusted team BST ≤ 2,700; lower offensive stat ignored.');
 			this.add('rule', 'One battle gimmick: Mega Evolution or Z-Move');
 		},
 	},

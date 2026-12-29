@@ -1,5 +1,6 @@
 import { Teams, CHAMPIONS_SECOND_ITEMS } from '../../sim/teams';
 import { TeamValidator } from '../../sim/team-validator';
+import { championsTeamBST } from '../../sim/champions-bst';
 
 function randomTeam(formatid: string): string {
 	const dex = Dex.forFormat(formatid);
@@ -41,7 +42,7 @@ function randomTeam(formatid: string): string {
 				ivs: {hp: 31, atk: 31, def: 31, spa: 31, spd: 31, spe: 31},
 			});
 		}
-		if (!validator.validateTeam(team)) return Teams.pack(team);
+		if (championsTeamBST(dex, team) >= 1600 && !validator.validateTeam(team)) return Teams.pack(team);
 	}
 	throw new Error('Could not generate a legal team for this format.');
 }
@@ -63,8 +64,11 @@ export const commands: Chat.ChatCommands = {
 			return this.errorReply(error.message);
 		}
 		const unpacked = Teams.unpack(botTeam);
+		if (!unpacked) return this.popupReply("The bot's team could not be read.");
 		const problems = new TeamValidator(formatid).validateTeam(unpacked);
 		if (problems) return this.popupReply(`The bot's team is invalid:\n- ${problems.join('\n- ')}`);
+		const bst = championsTeamBST(Dex.forFormat(formatid), unpacked);
+		if (bst < 1600) return this.popupReply(`The bot's adjusted team BST must be at least 1,600 (currently ${bst}).`);
 		botTeam = Teams.pack(unpacked);
 		Rooms.createBattle({format: formatid, players: [{user, team: ready.settings.team}], botTeam, isBestOfSubBattle: true});
 	},

@@ -7580,6 +7580,7 @@ export const Learnsets: import('../../../sim/dex-species').ModdedLearnsetDataTab
 			protect: ["9M"],
 			psychup: ["9M"],
 			psychic: ["9M"],
+			psychicfangs: ["9M"],
 			raindance: ["9M"],
 			rest: ["9M"],
 			roar: ["9M"],
